@@ -11,7 +11,7 @@ import { readStorage, writeStorage } from '../services/local-storage.service.js'
 import { runThemeTransition } from '../utils/theme-transition.util.js';
 
 /**
- * Determines initial theme from localStorage or OS prefers-color-scheme.
+ * Determines initial theme from localStorage, defaulting to light (white) for first-time visitors.
  * @returns {'dark'|'light'} Initial theme mode.
  */
 function resolveInitialTheme() {
@@ -19,10 +19,7 @@ function resolveInitialTheme() {
   if (saved === 'dark' || saved === 'light') {
     return saved;
   }
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  }
-  return 'dark';
+  return 'light';
 }
 
 /**
@@ -73,7 +70,7 @@ export const useThemeController = create((set, get) => ({
    * @returns {void}
    */
   setTheme: (nextTheme) => {
-    const safeTheme = nextTheme === 'light' ? 'light' : 'dark';
+    const safeTheme = nextTheme === 'dark' ? 'dark' : 'light';
     applyThemeToDocument(safeTheme);
     set({ theme: safeTheme });
     writeStorage(STORAGE_KEYS.THEME, safeTheme);

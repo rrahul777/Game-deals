@@ -35,7 +35,7 @@
   - 3-step Product Add/Edit wizard, Brands & Free Games management, Bar Diagrams on Overview, single-pass `GET /api/admin/bootstrap` caching, and automatic server-side image resizing + **WebP** conversion via `sharp` ([`backend/src/utils/image-optimizer.util.js`](backend/src/utils/image-optimizer.util.js)).
 
 - **Interactive Storefront Experience:**
-  - **Signature Plasma + Ember Theme (Dark default / Light):** Pre-paint anti-flash bootstrap and single-frame theme switching.
+  - **Signature Plasma + Ember Theme (White / Light default, Dark navbar toggle):** Pre-paint anti-flash bootstrap opens the site in clean white/light mode by default, with single-frame dark/light switching via the navbar button.
   - **Nepal E-Commerce Pricing & 77-District Checkout:** Pricing formatted in `NPR`, NTC/Ncell mobile validation, promo coupons (`HEX10`, `GG500`), Inside vs. Outside Kathmandu Valley rules, and prefilled WhatsApp checkout links.
   - **Spend & Unlock Free Digital Games & `/play` Browser Play Portal:** 3 NPR tiers across 22 digital titles (`2,500+`, `5,000+`, `10,000+`), 5-step guided tour, instant Hollow Knight test preview, confetti feedback, and owner-controlled key activation:
     - Orders with claimed free games generate unique `gameKeys` (`GD-XXXX-XXXXXX`, initially `pending`) stored in MongoDB ([`backend/src/utils/game-keys.util.js`](backend/src/utils/game-keys.util.js)).
@@ -166,7 +166,7 @@ npm run dev
 | `npm run backend` | Starts `backend/` in standard Node mode (`node src/index.js`) |
 | `npm run backend:seed` | Seeds MongoDB Atlas collections + admin account |
 | `npm run backend:test` | Runs backend `node --test` suite (`27` tests passing) |
-| `npm test` | Runs frontend Vitest + RTL suite (`26` test files, `104` tests passing) |
+| `npm test` | Runs frontend Vitest + RTL suite (`27` test files, `106` tests passing) |
 | `npm run lint` | Runs ESLint across both `frontend/` and `backend/` |
 | `npm run build` | Builds optimized production bundle in `frontend/dist/` |
 | `npm run preview` | Serves the compiled `frontend/dist/` bundle locally |

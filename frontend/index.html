@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,15 +22,10 @@
             }
           }
           var parsed = raw ? JSON.parse(raw) : null;
-          var theme =
-            parsed === 'light' || parsed === 'dark'
-              ? parsed
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark';
+          var theme = parsed === 'dark' ? 'dark' : 'light';
           document.documentElement.classList.toggle('dark', theme === 'dark');
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('dark');
         }
       })();
     </script>
