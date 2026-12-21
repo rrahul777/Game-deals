@@ -251,3 +251,22 @@ export function resendAdminOrderEmail(orderNumber, toEmail = '') {
     body: toEmail ? { toEmail } : {},
   });
 }
+
+/**
+ * Marks one or more customer orders as viewed by the Admin so dynamic unread badges decrease accurately.
+ * @param {string|string[]} orderNumbers - Order number or list of order numbers opened by admin.
+ * @returns {Promise<{ ok: boolean, orderNumbers: string[], modifiedCount: number }>} Update result.
+ */
+export function markAdminOrdersViewed(orderNumbers = []) {
+  const rawList = Array.isArray(orderNumbers) ? orderNumbers : [orderNumbers];
+  const uniqueNumbers = [
+    ...new Set(rawList.map((num) => String(num || '').trim()).filter(Boolean)),
+  ];
+  if (uniqueNumbers.length === 0) {
+    return Promise.resolve({ ok: true, orderNumbers: [], modifiedCount: 0 });
+  }
+  return apiRequest('/api/admin/orders/mark-viewed', {
+    method: 'PATCH',
+    body: { orderNumbers: uniqueNumbers },
+  });
+}

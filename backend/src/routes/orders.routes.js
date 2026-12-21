@@ -4,8 +4,7 @@
  */
 
 import { Router } from 'express';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
+import { env, getLiveSmtpConfig } from '../config/env.js';
 import {
   attachOptionalUser,
   requireAuth,
@@ -14,9 +13,11 @@ import {
 import { OrderModel } from '../models/order.model.js';
 import { ProductModel } from '../models/product.model.js';
 import {
+  getSmtpStatusSummary,
   sendCustomerOrderCopyEmail,
   sendOrderNotificationEmail,
 } from '../utils/mailer.util.js';
+import { invalidateAdminBootstrapCache } from './admin.routes.js';
 
 const ORDER_NUMBER_YEAR = () => new Date().getFullYear();
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -154,17 +155,6 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
     const address = body.address || {};
     const items = Array.isArray(body.items) ? body.items : [];
     const freeGames = Array.isArray(body.freeGames) ? body.freeGames : [];
-    const rawSpinPrizes = Array.isArray(body.spinPrizes) ? body.spinPrizes : [];
-    const spinPrizesFromItems = items
-      .filter((item) => item?.isFreeGift || item?.wonFromSpin)
-      .map((item) => ({
-        id: item.productId || item.key,
-        title: item.name,
-        valueNpr: Number(item.oldPrice) || 0,
-        claimCode: item.claimCode || item.variantLabel || 'SPIN WIN',
-        categorySlug: item.categorySlug || 'accessories',
-      }));
-    const spinPrizes = rawSpinPrizes.length > 0 ? rawSpinPrizes : spinPrizesFromItems;
     const deliveryZone =
       body.deliveryZone === 'outside-valley' ? 'outside-valley' : 'inside-valley';
 
@@ -191,8 +181,8 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
 
     for (const item of items) {
       const qty = Math.max(1, Math.min(99, Math.round(Number(item?.quantity) || 1)));
-      if (item?.isFreeGift || item?.wonFromSpin || !item?.productId) {
-        const unit = item?.isFreeGift || item?.wonFromSpin ? 0 : Math.max(0, Number(item?.price) || 0);
+      if (!item?.productId) {
+        const unit = Math.max(0, Number(item?.price) || 0);
         serverSubtotal += unit * qty;
         sanitizedItems.push({ ...item, quantity: qty, price: unit });
         continue;
@@ -289,7 +279,6 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
       couponCode: verifiedPricing.validCoupon,
       items: sanitizedItems,
       freeGames,
-      spinPrizes,
       pricing: {
         subtotal: verifiedPricing.subtotal,
         discount: verifiedPricing.discount,
@@ -299,15 +288,16 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
       },
       emailNotification: {
         status: 'pending',
-        recipient: env.smtp.ownerEmails.join(', '),
+        recipient: getSmtpStatusSummary().ownerEmails.join(', '),
         messageId: null,
         sentAt: null,
         error: '',
       },
     });
 
+    const liveSmtp = getLiveSmtpConfig();
     const emailResult = await sendOrderNotificationEmail(created.toJSON());
-    if (env.smtp.sendCustomerCopy) {
+    if (liveSmtp.sendCustomerCopy) {
       await sendCustomerOrderCopyEmail(created.toJSON()).catch(() => {});
     }
     created.emailNotification = {
@@ -318,90 +308,9 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
       error: emailResult.error || '',
     };
     await created.save().catch(() => {});
+    invalidateAdminBootstrapCache();
 
-    const orderPrizeSyncToken = jwt.sign(
-      { purpose: 'order-spin-prize-sync', orderNumber },
-      env.jwtSecret,
-      { expiresIn: '2h' }
-    );
-
-    res.status(201).json({ order: created.toJSON(), orderPrizeSyncToken });
-  } catch (err) {
-    next(err);
-  }
-});
-
-ordersRouter.post('/:orderNumber/spin-prizes', async (req, res, next) => {
-  try {
-    const syncToken = String(req.body?.syncToken || '').trim();
-    const rawPrize = req.body?.prize || {};
-    if (!syncToken) {
-      res.status(401).json({ error: 'Order prize sync token is required.' });
-      return;
-    }
-
-    let decoded = null;
-    try {
-      decoded = jwt.verify(syncToken, env.jwtSecret);
-    } catch {
-      res.status(401).json({ error: 'Invalid or expired order prize sync token.' });
-      return;
-    }
-
-    if (
-      decoded?.purpose !== 'order-spin-prize-sync' ||
-      decoded?.orderNumber !== req.params.orderNumber
-    ) {
-      res.status(403).json({ error: 'Order prize sync token does not match this order.' });
-      return;
-    }
-
-    const title = String(rawPrize.title || '').trim();
-    if (!title) {
-      res.status(400).json({ error: 'Prize title is required.' });
-      return;
-    }
-
-    const order = await OrderModel.findOne({ orderNumber: req.params.orderNumber });
-    if (!order) {
-      res.status(404).json({ error: 'Order not found.' });
-      return;
-    }
-
-    const claimCode = String(rawPrize.claimCode || 'SPIN WIN').trim();
-    const existingPrizes = Array.isArray(order.spinPrizes) ? order.spinPrizes : [];
-    const alreadyRecorded = existingPrizes.some(
-      (p) =>
-        (p.claimCode && p.claimCode === claimCode) ||
-        (p.id && rawPrize.id && p.id === rawPrize.id)
-    );
-
-    if (!alreadyRecorded) {
-      order.spinPrizes = [
-        ...existingPrizes,
-        {
-          id: String(rawPrize.id || `prize-${Date.now()}`),
-          title,
-          valueNpr: Math.max(0, Number(rawPrize.valueNpr) || 0),
-          claimCode,
-          categorySlug: String(rawPrize.categorySlug || 'accessories'),
-          note: 'Won on Post-Checkout Paid Order Spin',
-        },
-      ];
-      await order.save();
-
-      const emailResult = await sendOrderNotificationEmail(order.toJSON());
-      order.emailNotification = {
-        status: emailResult.status,
-        recipient: emailResult.recipient,
-        messageId: emailResult.messageId,
-        sentAt: emailResult.sentAt,
-        error: emailResult.error || '',
-      };
-      await order.save().catch(() => {});
-    }
-
-    res.json({ order: order.toJSON() });
+    res.status(201).json({ order: created.toJSON() });
   } catch (err) {
     next(err);
   }

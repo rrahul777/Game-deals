@@ -8,6 +8,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { useAuthController } from './controllers/auth.controller.js';
+import { useCartController } from './controllers/cart.controller.js';
 import './controllers/theme.controller.js';
 import { AppRoutes } from './routes/app-routes.config.jsx';
 import { syncFreeGamesFromBackend } from './services/free-games.service.js';
@@ -21,7 +22,11 @@ export function App() {
   const refreshSession = useAuthController((s) => s.refreshSession);
 
   useEffect(() => {
-    refreshSession();
+    refreshSession().then((authedUser) => {
+      if (authedUser && authedUser.role !== 'admin') {
+        useCartController.getState().syncWithAuthUser(authedUser, authedUser);
+      }
+    });
     syncCatalogFromBackend().catch(() => {});
     syncFreeGamesFromBackend().catch(() => {});
   }, [refreshSession]);

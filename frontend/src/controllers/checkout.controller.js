@@ -190,7 +190,7 @@ export const useCheckoutController = create((set, get) => ({
    * @param {Array<import('../models/free-game.model.js').FreeGame>} [freeGames=[]] - Snapshot of claimed free gift games.
    * @returns {Promise<import('../models/order.model.js').Order|null>} Created order or null if invalid.
    */
-  submitOrder: async (cartItems, subtotal, freeGames = [], spinPrizes = []) => {
+  submitOrder: async (cartItems, subtotal, freeGames = []) => {
     const state = get();
     const validation = validateCheckoutFields(state);
 
@@ -205,19 +205,6 @@ export const useCheckoutController = create((set, get) => ({
 
     const pricing = state.getPricing(subtotal);
     set({ isSubmitting: true, errors: {} });
-
-    const normalizedSpinPrizes =
-      Array.isArray(spinPrizes) && spinPrizes.length > 0
-        ? spinPrizes
-        : cartItems
-            .filter((item) => item?.isFreeGift || item?.wonFromSpin)
-            .map((item) => ({
-              id: item.productId || item.key,
-              title: item.name,
-              valueNpr: Number(item.oldPrice) || 0,
-              claimCode: item.claimCode || item.variantLabel || 'SPIN WIN',
-              categorySlug: item.categorySlug || 'accessories',
-            }));
 
     try {
       const order = await createMockOrder({
@@ -235,7 +222,6 @@ export const useCheckoutController = create((set, get) => ({
         couponCode: state.appliedCoupon?.code || null,
         items: cartItems,
         freeGames: Array.isArray(freeGames) ? freeGames : [],
-        spinPrizes: normalizedSpinPrizes,
         pricing,
       });
 

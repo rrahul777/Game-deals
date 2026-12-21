@@ -7,7 +7,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { STORAGE_KEYS } from '../constants/app-config.constant.js';
 import {
   buildCartItemKey,
   calculateCartTotals,
@@ -23,6 +22,14 @@ import {
 } from '../models/free-game.model.js';
 import { getEffectivePrice, getProductImage, isProductInStock } from '../models/product.model.js';
 import {
+  fetchBackendUserCart,
+  mergeCartItemLists,
+  readPersistedCartItems,
+  resolveCartOwnerScope,
+  saveBackendUserCart,
+  writePersistedCartItems,
+} from '../services/cart.service.js';
+import {
   DEFAULT_TEST_UNLOCK_GAME_ID,
   getFreeGameByIdSync,
   getFreeGamesCatalogSync,
@@ -32,23 +39,52 @@ import {
   writePersistedFreeGames,
   writePersistedTestUnlockedIds,
 } from '../services/free-games.service.js';
-import { readStorage, writeStorage } from '../services/local-storage.service.js';
 import { getProductsCatalogSync } from '../services/product.service.js';
+import { useAuthController } from './auth.controller.js';
 import { useToastController } from './toast.controller.js';
 
-const persistedItems = readStorage(STORAGE_KEYS.CART, []);
-const initialItems = Array.isArray(persistedItems) ? persistedItems : [];
-const initialPaidSubtotal = calculatePaidSubtotal(initialItems);
-const initialTestUnlockedIds = readPersistedTestUnlockedIds();
-const initialFreeGames = readPersistedFreeGames(initialPaidSubtotal, initialTestUnlockedIds);
+export const CONFETTI_BURST_MS = 1900;
+export const GUIDED_TOUR_TOTAL_STEPS = 5;
+
+let confettiClearTimer = null;
+
+function getActiveOwnerScope() {
+  return resolveCartOwnerScope(useAuthController.getState().user);
+}
 
 /**
- * Persists cart items array to localStorage.
+ * Sanitizes persisted cart items, filtering out any legacy spin-wheel gift items.
+ * @param {Array<import('../models/cart.model.js').CartItem>} rawItems - Raw cart items.
+ * @returns {Array<import('../models/cart.model.js').CartItem>} Normalized cart items.
+ */
+function sanitizeCartItems(rawItems) {
+  if (!Array.isArray(rawItems)) return [];
+  return rawItems.filter((item) => item && !item.wonFromSpin);
+}
+
+const initialOwnerScope = getActiveOwnerScope();
+const initialItems = sanitizeCartItems(readPersistedCartItems(initialOwnerScope));
+const initialPaidSubtotal = calculatePaidSubtotal(initialItems);
+const initialTestUnlockedIds = readPersistedTestUnlockedIds(initialOwnerScope);
+const initialFreeGames = readPersistedFreeGames(
+  initialPaidSubtotal,
+  initialTestUnlockedIds,
+  initialOwnerScope
+);
+
+/**
+ * Persists cart items (and optionally free games) to the active user's scoped localStorage bucket
+ * and syncs authenticated customer carts to MongoDB in the background.
  * @param {Array<import('../models/cart.model.js').CartItem>} items - Current cart items.
+ * @param {Array<import('../models/free-game.model.js').FreeGame>} [freeGames] - Current selected free games.
+ * @param {string} [scope=getActiveOwnerScope()] - Owner scope key.
  * @returns {void}
  */
-function persistCart(items) {
-  writeStorage(STORAGE_KEYS.CART, items);
+function persistCart(items, freeGames, scope = getActiveOwnerScope()) {
+  writePersistedCartItems(items, scope);
+  if (scope !== 'guest' && Array.isArray(freeGames)) {
+    saveBackendUserCart({ items, freeGames });
+  }
 }
 
 /**
@@ -91,7 +127,7 @@ function syncFreeGamesWithCartItems({
       unlockedGameIds,
     });
 
-  writePersistedFreeGames(nextSelectedFreeGames);
+  writePersistedFreeGames(nextSelectedFreeGames, getActiveOwnerScope());
 
   const nextSwapId =
     currentSwapId && nextSelectedFreeGames.some((game) => game.id === currentSwapId)
@@ -140,8 +176,102 @@ export const useCartController = create((set, get) => ({
   freeGameModalFilterTier: 'all',
   freeGameModalSwapId: null,
   freeGameNotice: null,
+  isLineupIntroOpen: false,
+  hasAgreedIntro: false,
+  isTourActive: false,
+  tourStep: 0,
+  isConfettiBurstActive: false,
+  confettiBurstKey: 0,
   badgePingToken: 0,
   suppressNextAutoPing: false,
+
+  /**
+   * Opens the Step 1 Spend & Unlock Free Games guide popup before entering the Free Game Vault.
+   * @returns {void}
+   */
+  openLineupIntro: () =>
+    set({
+      isLineupIntroOpen: true,
+      hasAgreedIntro: false,
+    }),
+
+  /**
+   * Closes the Step 1 overview popup.
+   * @returns {void}
+   */
+  closeLineupIntro: () => set({ isLineupIntroOpen: false }),
+
+  /**
+   * Updates the mandatory "Understood everything" agreement checkbox.
+   * @param {boolean} agreed - Checkbox value.
+   * @returns {void}
+   */
+  setHasAgreedIntro: (agreed) => set({ hasAgreedIntro: Boolean(agreed) }),
+
+  /**
+   * Advances from the Step 1 Info Popup into the Free Game Vault and launches the Guided Tour.
+   * @returns {boolean} True if user agreed and proceeded.
+   */
+  proceedFromLineupIntro: () => {
+    if (!get().hasAgreedIntro) return false;
+    set({
+      isLineupIntroOpen: false,
+      isTourActive: true,
+      tourStep: 0,
+    });
+    get().openFreeGameModal(null, 'all');
+    return true;
+  },
+
+  /**
+   * Starts or restarts the interactive Guided Tour inside the Free Game Vault modal.
+   * @returns {void}
+   */
+  startGuidedTour: () => set({ isTourActive: true, tourStep: 0 }),
+
+  /**
+   * Advances to the next step of the Guided Tour, finishing cleanly on the last step.
+   * @returns {void}
+   */
+  nextTourStep: () => {
+    const next = get().tourStep + 1;
+    if (next >= GUIDED_TOUR_TOTAL_STEPS) {
+      set({ isTourActive: false, tourStep: 0 });
+      return;
+    }
+    set({ tourStep: next });
+  },
+
+  /**
+   * Moves back one step in the Guided Tour.
+   * @returns {void}
+   */
+  prevTourStep: () => set((state) => ({ tourStep: Math.max(0, state.tourStep - 1) })),
+
+  /**
+   * Dismisses the Guided Tour.
+   * @returns {void}
+   */
+  closeGuidedTour: () => set({ isTourActive: false, tourStep: 0 }),
+
+  /**
+   * Triggers a 1.9-second whole-screen multi-color confetti celebration burst.
+   * @returns {void}
+   */
+  triggerConfettiBurst: () => {
+    if (confettiClearTimer !== null) {
+      clearTimeout(confettiClearTimer);
+      confettiClearTimer = null;
+    }
+    set((state) => ({
+      isConfettiBurstActive: true,
+      confettiBurstKey: state.confettiBurstKey + 1,
+    }));
+    confettiClearTimer = setTimeout(() => {
+      set({ isConfettiBurstActive: false });
+      confettiClearTimer = null;
+    }, CONFETTI_BURST_MS);
+  },
 
   /**
    * Opens the slide-out cart drawer.
@@ -217,7 +347,8 @@ export const useCartController = create((set, get) => ({
       ? currentUnlocked.filter((id) => id !== gameId)
       : [...currentUnlocked, gameId];
 
-    writePersistedTestUnlockedIds(nextUnlocked);
+    const activeScope = getActiveOwnerScope();
+    writePersistedTestUnlockedIds(nextUnlocked, activeScope);
 
     const { tiers, games } = getFreeGamesCatalogSync();
     const paidSubtotal = calculatePaidSubtotal(get().items);
@@ -229,7 +360,10 @@ export const useCartController = create((set, get) => ({
       unlockedGameIds: nextUnlocked,
     });
 
-    writePersistedFreeGames(nextSelectedFreeGames);
+    writePersistedFreeGames(nextSelectedFreeGames, activeScope);
+    if (activeScope !== 'guest') {
+      saveBackendUserCart({ items: get().items, freeGames: nextSelectedFreeGames });
+    }
 
     const targetGame = getFreeGameByIdSync(gameId);
     const title = targetGame?.title || 'Starter Game';
@@ -301,7 +435,6 @@ export const useCartController = create((set, get) => ({
 
     const prevItems = get().items;
     const nextItems = [newItem];
-    persistCart(nextItems);
 
     const freeGameSync = syncFreeGamesWithCartItems({
       prevItems,
@@ -312,6 +445,7 @@ export const useCartController = create((set, get) => ({
       currentNotice: get().freeGameNotice,
       openModal: get().openFreeGameModal,
     });
+    persistCart(nextItems, freeGameSync.selectedFreeGames);
 
     set({ items: nextItems, ...freeGameSync });
     useToastController.getState().showToast({
@@ -371,7 +505,6 @@ export const useCartController = create((set, get) => ({
       nextItems = [...currentItems, newItem];
     }
 
-    persistCart(nextItems);
     const freeGameSync = syncFreeGamesWithCartItems({
       prevItems: currentItems,
       nextItems,
@@ -381,48 +514,9 @@ export const useCartController = create((set, get) => ({
       currentNotice: get().freeGameNotice,
       openModal: get().openFreeGameModal,
     });
+    persistCart(nextItems, freeGameSync.selectedFreeGames);
 
     set({ items: nextItems, ...freeGameSync });
-    return true;
-  },
-
-  /**
-   * Adds a won Spin-the-Board physical prize into the cart at NPR 0 (excluded from paidSubtotal thresholds).
-   * @param {{ id: string, title: string, categorySlug?: string, valueNpr?: number, claimCode?: string }} prize - Won prize entity.
-   * @returns {boolean} True if added cleanly.
-   */
-  addWonSpinPrizeItem: (prize) => {
-    if (!prize?.id) return false;
-    const key = buildCartItemKey(`spin-prize-${prize.id}`, 'free-prize');
-    const currentItems = get().items;
-    if (currentItems.some((item) => item.key === key)) {
-      return false;
-    }
-
-    const prizeItem = {
-      key,
-      productId: `spin-prize-${prize.id}`,
-      slug: '',
-      categorySlug: prize.categorySlug || 'accessories',
-      name: prize.title,
-      brand: 'Spin & Win',
-      variantId: 'free-prize',
-      variantLabel: `FREE PRIZE · ${prize.claimCode || 'SPIN WIN'}`,
-      price: 0,
-      oldPrice: 0,
-      isFreeGift: true,
-      wonFromSpin: true,
-      claimCode: prize.claimCode || 'SPIN WIN',
-      source: prize.source || 'trial',
-      quantity: 1,
-      maxStock: 1,
-      visualTheme: 'violet-accessory',
-      image: null,
-    };
-
-    const nextItems = [...currentItems, prizeItem];
-    persistCart(nextItems);
-    set({ items: nextItems });
     return true;
   },
 
@@ -444,7 +538,6 @@ export const useCartController = create((set, get) => ({
         ? { ...item, quantity: clampCartQuantity(nextQuantity, item.maxStock) }
         : item
     );
-    persistCart(nextItems);
     const freeGameSync = syncFreeGamesWithCartItems({
       prevItems: currentItems,
       nextItems,
@@ -454,6 +547,7 @@ export const useCartController = create((set, get) => ({
       currentNotice: get().freeGameNotice,
       openModal: get().openFreeGameModal,
     });
+    persistCart(nextItems, freeGameSync.selectedFreeGames);
 
     set({ items: nextItems, ...freeGameSync });
   },
@@ -466,7 +560,6 @@ export const useCartController = create((set, get) => ({
   removeItem: (key) => {
     const currentItems = get().items;
     const nextItems = currentItems.filter((item) => item.key !== key);
-    persistCart(nextItems);
     const freeGameSync = syncFreeGamesWithCartItems({
       prevItems: currentItems,
       nextItems,
@@ -476,6 +569,7 @@ export const useCartController = create((set, get) => ({
       currentNotice: get().freeGameNotice,
       openModal: get().openFreeGameModal,
     });
+    persistCart(nextItems, freeGameSync.selectedFreeGames);
 
     set({ items: nextItems, ...freeGameSync });
   },
@@ -513,7 +607,11 @@ export const useCartController = create((set, get) => ({
       return { ok: false, reason: result.reason, overBudgetBy: result.overBudgetBy };
     }
 
-    writePersistedFreeGames(result.nextSelectedFreeGames);
+    const activeScope = getActiveOwnerScope();
+    writePersistedFreeGames(result.nextSelectedFreeGames, activeScope);
+    if (activeScope !== 'guest') {
+      saveBackendUserCart({ items: get().items, freeGames: result.nextSelectedFreeGames });
+    }
     set({
       selectedFreeGames: result.nextSelectedFreeGames,
       freeGameModalSwapId: null,
@@ -527,6 +625,7 @@ export const useCartController = create((set, get) => ({
           : `Claimed free game: ${canonicalGame.title} (NPR 0)`,
       type: 'success',
     });
+    get().triggerConfettiBurst();
 
     return { ok: true, action: result.action };
   },
@@ -542,7 +641,11 @@ export const useCartController = create((set, get) => ({
     if (!removed) return false;
 
     const nextSelected = current.filter((item) => item.id !== gameId);
-    writePersistedFreeGames(nextSelected);
+    const activeScope = getActiveOwnerScope();
+    writePersistedFreeGames(nextSelected, activeScope);
+    if (activeScope !== 'guest') {
+      saveBackendUserCart({ items: get().items, freeGames: nextSelected });
+    }
     set((state) => ({
       selectedFreeGames: nextSelected,
       freeGameModalSwapId: state.freeGameModalSwapId === gameId ? null : state.freeGameModalSwapId,
@@ -556,20 +659,170 @@ export const useCartController = create((set, get) => ({
   },
 
   /**
-   * Empties all paid items, claimed free games, and active test unlocks from the cart and clears localStorage persistence.
+   * Empties all paid items, claimed free games, active test unlocks, and promo modal/tour state.
    * @returns {void}
    */
   clearCart: () => {
-    persistCart([]);
-    writePersistedFreeGames([]);
-    writePersistedTestUnlockedIds([]);
+    if (confettiClearTimer !== null) {
+      clearTimeout(confettiClearTimer);
+      confettiClearTimer = null;
+    }
+    const activeScope = getActiveOwnerScope();
+    persistCart([], [], activeScope);
+    writePersistedFreeGames([], activeScope);
+    writePersistedTestUnlockedIds([], activeScope);
     set({
       items: [],
       selectedFreeGames: [],
       testUnlockedGameIds: [],
       freeGameModalSwapId: null,
       freeGameNotice: null,
+      isLineupIntroOpen: false,
+      hasAgreedIntro: false,
+      isTourActive: false,
+      tourStep: 0,
+      isConfettiBurstActive: false,
     });
+  },
+
+  /**
+   * Synchronizes the active cart scope when a user signs in, switches accounts, or signs out,
+   * ensuring old users' items never leak to new visitors while preserving each user's own cart.
+   * @param {object|null} nextUser - New auth user profile or null.
+   * @param {object|null} [prevUser=null] - Previous auth user profile or null.
+   * @returns {Promise<void>} Resolves after local switch and optional backend cart fetch.
+   */
+  syncWithAuthUser: async (nextUser, prevUser = null) => {
+    const prevScope = resolveCartOwnerScope(prevUser);
+    const nextScope = resolveCartOwnerScope(nextUser);
+
+    if (nextScope === prevScope) {
+      if (nextScope !== 'guest') {
+        const serverCart = await fetchBackendUserCart();
+        if (serverCart && getActiveOwnerScope() === nextScope) {
+          const localItems = readPersistedCartItems(nextScope);
+          const merged = sanitizeCartItems(mergeCartItemLists(serverCart.items, localItems));
+          const unlocked = readPersistedTestUnlockedIds(nextScope);
+          const { tiers, games } = getFreeGamesCatalogSync();
+          const { nextSelectedFreeGames } = reconcileSelectedFreeGames({
+            selectedFreeGames: serverCart.freeGames?.length ? serverCart.freeGames : get().selectedFreeGames,
+            paidSubtotal: calculatePaidSubtotal(merged),
+            tiers,
+            catalogGames: games,
+            unlockedGameIds: unlocked,
+          });
+          writePersistedCartItems(merged, nextScope);
+          writePersistedFreeGames(nextSelectedFreeGames, nextScope);
+          set({
+            items: merged,
+            selectedFreeGames: nextSelectedFreeGames,
+            testUnlockedGameIds: unlocked,
+            freeGameModalSwapId: null,
+            freeGameNotice: null,
+          });
+        }
+      }
+      return;
+    }
+
+    if (prevScope === 'guest' && nextScope !== 'guest') {
+      const guestItems = readPersistedCartItems('guest');
+      const userSavedItems = readPersistedCartItems(nextScope);
+      const mergedLocal = sanitizeCartItems(mergeCartItemLists(userSavedItems, guestItems));
+      const userUnlocked = readPersistedTestUnlockedIds(nextScope);
+      const guestFree = readPersistedFreeGames(calculatePaidSubtotal(guestItems), [], 'guest');
+      const userSavedFree = readPersistedFreeGames(
+        calculatePaidSubtotal(userSavedItems),
+        userUnlocked,
+        nextScope
+      );
+      const { tiers, games } = getFreeGamesCatalogSync();
+      const { nextSelectedFreeGames } = reconcileSelectedFreeGames({
+        selectedFreeGames: userSavedFree.length > 0 ? userSavedFree : guestFree,
+        paidSubtotal: calculatePaidSubtotal(mergedLocal),
+        tiers,
+        catalogGames: games,
+        unlockedGameIds: userUnlocked,
+      });
+
+      // Clear guest bucket once migrated into the user's account so signing out leaves a clean guest cart
+      writePersistedCartItems([], 'guest');
+      writePersistedFreeGames([], 'guest');
+      writePersistedTestUnlockedIds([], 'guest');
+
+      writePersistedCartItems(mergedLocal, nextScope);
+      writePersistedFreeGames(nextSelectedFreeGames, nextScope);
+      set({
+        items: mergedLocal,
+        selectedFreeGames: nextSelectedFreeGames,
+        testUnlockedGameIds: userUnlocked,
+        freeGameModalSwapId: null,
+        freeGameNotice: null,
+      });
+
+      const serverCart = await fetchBackendUserCart();
+      if (serverCart && getActiveOwnerScope() === nextScope) {
+        const mergedWithServer = sanitizeCartItems(mergeCartItemLists(serverCart.items, mergedLocal));
+        const reconciled = reconcileSelectedFreeGames({
+          selectedFreeGames:
+            nextSelectedFreeGames.length > 0 ? nextSelectedFreeGames : serverCart.freeGames,
+          paidSubtotal: calculatePaidSubtotal(mergedWithServer),
+          tiers,
+          catalogGames: games,
+          unlockedGameIds: userUnlocked,
+        });
+        writePersistedCartItems(mergedWithServer, nextScope);
+        writePersistedFreeGames(reconciled.nextSelectedFreeGames, nextScope);
+        set({
+          items: mergedWithServer,
+          selectedFreeGames: reconciled.nextSelectedFreeGames,
+        });
+        if (guestItems.length > 0) {
+          saveBackendUserCart({
+            items: mergedWithServer,
+            freeGames: reconciled.nextSelectedFreeGames,
+          });
+        }
+      }
+      return;
+    }
+
+    // Signed out or switched to another account: load target scope cleanly (empty for new visitors)
+    const nextItems = sanitizeCartItems(readPersistedCartItems(nextScope));
+    const nextUnlocked = readPersistedTestUnlockedIds(nextScope);
+    const nextFreeGames = readPersistedFreeGames(
+      calculatePaidSubtotal(nextItems),
+      nextUnlocked,
+      nextScope
+    );
+    set({
+      items: nextItems,
+      selectedFreeGames: nextFreeGames,
+      testUnlockedGameIds: nextUnlocked,
+      freeGameModalSwapId: null,
+      freeGameNotice: null,
+    });
+
+    if (nextScope !== 'guest') {
+      const serverCart = await fetchBackendUserCart();
+      if (serverCart && getActiveOwnerScope() === nextScope) {
+        const merged = sanitizeCartItems(mergeCartItemLists(serverCart.items, nextItems));
+        const { tiers, games } = getFreeGamesCatalogSync();
+        const reconciled = reconcileSelectedFreeGames({
+          selectedFreeGames: serverCart.freeGames?.length ? serverCart.freeGames : nextFreeGames,
+          paidSubtotal: calculatePaidSubtotal(merged),
+          tiers,
+          catalogGames: games,
+          unlockedGameIds: nextUnlocked,
+        });
+        writePersistedCartItems(merged, nextScope);
+        writePersistedFreeGames(reconciled.nextSelectedFreeGames, nextScope);
+        set({
+          items: merged,
+          selectedFreeGames: reconciled.nextSelectedFreeGames,
+        });
+      }
+    }
   },
 
   /**
@@ -594,6 +847,14 @@ export const useCartController = create((set, get) => ({
    */
   getTotals: () => calculateCartTotals(get().items),
 }));
+
+useAuthController.subscribe((state, prevState) => {
+  const nextScope = resolveCartOwnerScope(state.user);
+  const prevScope = resolveCartOwnerScope(prevState?.user);
+  if (nextScope !== prevScope) {
+    useCartController.getState().syncWithAuthUser(state.user, prevState?.user);
+  }
+});
 
 /**
  * Memoized controller hook exposing live Free Games tier progress, eligibility, value budget, test-unlocks, and catalog metadata for Views.

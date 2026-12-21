@@ -1,13 +1,12 @@
 /**
  * @file src/views/components/promo/free-game-modal.view.jsx
- * @description Fast, lag-free Free Game Selection Modal with Urban-Stay-Hub-style Spotlight & Floating Arrow Guided Tour, Free Trial Spin Coupon, and digital game selection.
+ * @description Fast, lag-free Free Game Selection Modal with Spotlight & Floating Arrow Guided Tour, 3-Tier Free Game Budget Rules, Test Unlock preview, and digital game selection.
  * @layer View
  * @usedBy MainLayout.
  */
 
 import {
   Check,
-  Clock,
   Compass,
   Gamepad2,
   Gift,
@@ -16,7 +15,6 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-  Ticket,
   Trash2,
   X,
 } from 'lucide-react';
@@ -24,13 +22,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
 import { useCartController, useFreeGamesPromotion } from '../../../controllers/cart.controller.js';
-import {
-  useSpinGameController,
-  useSpinGameStatus,
-} from '../../../controllers/spin-game.controller.js';
 import { useDialogA11y } from '../../../controllers/use-dialog-a11y.controller.js';
 import { getGameUnlockThreshold, isGameEligibleForTier } from '../../../models/free-game.model.js';
-import { evaluatePaidSpinReward } from '../../../models/spin-game.model.js';
+import { DEFAULT_TEST_UNLOCK_GAME_ID } from '../../../services/free-games.service.js';
 import { COOKIE_KEYS, getCookie, setCookie } from '../../../utils/cookie.util.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
@@ -51,9 +45,9 @@ const GUIDED_TOUR_STEPS = [
     body: 'See how much gear is in your cart and your unlocked free game tier or NPR budget.',
   },
   {
-    target: 'coupons',
-    title: 'Free Spins & How to Obtain',
-    body: 'Grab the free test coupon (SPIN3FREE) for 3 free spins every 1 hour, or complete a gear order at checkout to earn bonus spins — won items are completely FREE!',
+    target: 'tiersGuide',
+    title: 'How Free Games Unlock',
+    body: 'Spend NPR 2,500+ (Tier 1), NPR 5,000+ (Tier 2), or NPR 10,000+ (Tier 3) to unlock free digital games at NPR 0 — or test Hollow Knight anytime!',
   },
   {
     target: 'tabs',
@@ -67,8 +61,8 @@ const GUIDED_TOUR_STEPS = [
   },
   {
     target: 'footer',
-    title: 'Checkout to Earn More Spins',
-    body: 'Add gear and click REVIEW ORDER at checkout to unlock your paid Spin-the-Board passes.',
+    title: 'Claim at Checkout',
+    body: 'Add gaming gear and click REVIEW ORDER at checkout — all your claimed free digital game keys are attached at NPR 0!',
   },
 ];
 
@@ -112,20 +106,17 @@ export function FreeGameModal() {
   const setSwapTarget = useCartController((s) => s.setFreeGameSwapTarget);
   const selectFreeGame = useCartController((s) => s.selectFreeGame);
   const removeFreeGame = useCartController((s) => s.removeFreeGame);
+  const toggleTestUnlockGame = useCartController((s) => s.toggleTestUnlockGame);
 
-  const isTourActive = useSpinGameController((s) => s.isTourActive);
-  const tourStep = useSpinGameController((s) => s.tourStep);
+  const isTourActive = useCartController((s) => s.isTourActive);
+  const tourStep = useCartController((s) => s.tourStep);
 
   useEffect(() => {
     setHasSeenPromoTour(getCookie(COOKIE_KEYS.PROMO_TOUR_DONE) === '1');
   }, [isOpen, isTourActive]);
-  const startGuidedTour = useSpinGameController((s) => s.startGuidedTour);
-  const nextTourStep = useSpinGameController((s) => s.nextTourStep);
-  const closeGuidedTour = useSpinGameController((s) => s.closeGuidedTour);
-  const claimTrialSpinCoupon = useSpinGameController((s) => s.claimTrialSpinCoupon);
-  const openSpinBoard = useSpinGameController((s) => s.openSpinBoard);
-  const isSpinBoardOpen = useSpinGameController((s) => s.isSpinBoardOpen);
-  const celebrationPopup = useSpinGameController((s) => s.celebrationPopup);
+  const startGuidedTour = useCartController((s) => s.startGuidedTour);
+  const nextTourStep = useCartController((s) => s.nextTourStep);
+  const closeGuidedTour = useCartController((s) => s.closeGuidedTour);
 
   const {
     tiers,
@@ -137,9 +128,6 @@ export function FreeGameModal() {
     remainingBudget,
     freeGamesValue,
   } = useFreeGamesPromotion();
-
-  const { trialCoupon, paidTiers, trialStatus, cooldownFormatted, spins } = useSpinGameStatus();
-  const pendingCartSpinReward = evaluatePaidSpinReward(paidSubtotal, paidTiers);
 
   const handleFinishModalTour = () => {
     setCookie(COOKIE_KEYS.PROMO_TOUR_DONE, '1', 365);
@@ -167,7 +155,6 @@ export function FreeGameModal() {
     overlayRef,
     panelRef,
     onClose: handleClose,
-    isPaused: isSpinBoardOpen || Boolean(celebrationPopup),
   });
 
   const activeTour =
@@ -402,81 +389,62 @@ export function FreeGameModal() {
                 </div>
               </div>
 
-              {/* Coupons & Spin-the-Board Pass Dock */}
+              {/* Free Games Tier Overview & Instant Test Preview Dock */}
               <div
                 ref={(el) => {
-                  tourRefs.current.coupons = el;
+                  tourRefs.current.tiersGuide = el;
                 }}
                 className="grid gap-2.5 rounded-card border border-border bg-surface-2/60 p-3 sm:grid-cols-2"
               >
-                {/* Free Trial Spin Coupon (3 Spins + 1-Hr Timer) */}
+                {/* Free Games Tier Rules Summary */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-signal/35 bg-surface px-3 py-2.5">
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Ticket className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
-                      <span className="font-mono text-xs font-bold text-text">
-                        {trialCoupon.code || 'SPIN3FREE'}
+                      <Gift className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
+                      <span className="font-heading text-xs font-bold text-text">
+                        {games.length} Free Digital Games
                       </span>
-                      <Badge tone="signal">3 Free Spins</Badge>
+                      <Badge tone="signal">3 Spend Tiers</Badge>
                     </div>
                     <p className="text-[11px] text-text-muted">
-                      {trialStatus.cooldownActive
-                        ? `Wait ${cooldownFormatted} for your next 3 free spins`
-                        : trialStatus.spinsRemaining > 0
-                          ? `${trialStatus.spinsRemaining}/3 free spins ready to play!`
-                          : 'Free coupon to try the Spin-the-Board wheel.'}
+                      NPR 2,500+ (≤Rs. 600) · NPR 5,000+ (≤Rs. 2,000) · NPR 10,000+ (≤Rs. 3,500)
                     </p>
                   </div>
 
-                  {trialStatus.canClaimTrial ? (
-                    <Button variant="signal" size="sm" onClick={claimTrialSpinCoupon}>
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      Grab Free Coupon
-                    </Button>
-                  ) : trialStatus.cooldownActive ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-pill border border-warning/40 bg-warning/10 px-3 py-1.5 font-mono text-xs font-bold text-warning-text">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {cooldownFormatted}
-                    </span>
+                  {tierStatus.activeTier > 0 ? (
+                    <Badge tone="success">Tier {tierStatus.activeTier} Active</Badge>
                   ) : (
-                    <Button variant="primary" size="sm" onClick={openSpinBoard}>
-                      <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Spin ({spins.totalSpins})
-                    </Button>
+                    <Badge tone="neutral">NPR 0 Cost</Badge>
                   )}
                 </div>
 
-                {/* Locked Paid Order Coupons (Unlocked after Checkout) */}
+                {/* Instant Free Game Test Preview Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface px-3 py-2.5">
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {spins.paidSpins > 0 ? (
-                        <Badge tone="success">Paid Spins Active: {spins.paidSpins}</Badge>
+                      {tierStatus.hasTestUnlock ? (
+                        <Badge tone="signal">Test Free Game Active</Badge>
                       ) : (
                         <Badge tone="neutral">
-                          <Lock className="h-3 w-3" aria-hidden="true" />
-                          Paid Coupons Locked
+                          <Sparkles className="h-3 w-3" aria-hidden="true" />
+                          Try Before Shopping
                         </Badge>
                       )}
                     </div>
                     <p className="text-[11px] text-text-muted">
-                      {spins.paidSpins > 0
-                        ? `You have ${spins.paidSpins} paid spins ready to play!`
-                        : pendingCartSpinReward.spins > 0
-                          ? `Your cart gives ${pendingCartSpinReward.spins} spin${pendingCartSpinReward.spins > 1 ? 's' : ''} after checkout.`
-                          : 'Buy NPR 2,500+ gear & finish checkout to unlock paid spins.'}
+                      {tierStatus.hasTestUnlock
+                        ? 'Hollow Knight is unlocked at NPR 0 for testing!'
+                        : 'Preview claiming Hollow Knight free, or shop gear to unlock all tiers.'}
                     </p>
                   </div>
 
                   <Button
-                    variant={spins.totalSpins > 0 ? 'accent' : 'secondary'}
+                    variant={tierStatus.hasTestUnlock ? 'secondary' : 'signal'}
                     size="sm"
-                    onClick={openSpinBoard}
+                    onClick={() => toggleTestUnlockGame(DEFAULT_TEST_UNLOCK_GAME_ID)}
                   >
                     <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {spins.totalSpins > 0
-                      ? `Play Spin Game (${spins.totalSpins})`
-                      : 'Preview Spin Board'}
+                    {tierStatus.hasTestUnlock ? 'Restore Strict Rules' : 'Try Hollow Knight Free'}
                   </Button>
                 </div>
               </div>
@@ -906,8 +874,8 @@ export function FreeGameModal() {
                   </span>
                 ) : (
                   <span>
-                    Grab <strong className="font-mono text-text">SPIN3FREE</strong> above for 3 free
-                    test spins, or add gear worth NPR 2,500+.
+                    Add gear worth <strong className="font-mono text-text">NPR 2,500+</strong> to
+                    unlock free games, or try Hollow Knight free above.
                   </span>
                 )}
               </div>

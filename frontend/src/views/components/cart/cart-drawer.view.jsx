@@ -10,7 +10,6 @@ import { useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
 import { useCartController, useFreeGamesPromotion } from '../../../controllers/cart.controller.js';
-import { useSpinGameController } from '../../../controllers/spin-game.controller.js';
 import { useDialogA11y } from '../../../controllers/use-dialog-a11y.controller.js';
 import { useMagnetic } from '../../../controllers/use-magnetic.controller.js';
 import { calculateCartTotals } from '../../../models/cart.model.js';
@@ -35,9 +34,7 @@ export function CartDrawer() {
 
   const isDrawerOpen = useCartController((s) => s.isDrawerOpen);
   const isFreeGameModalOpen = useCartController((s) => s.isFreeGameModalOpen);
-  const isLineupIntroOpen = useSpinGameController((s) => s.isLineupIntroOpen);
-  const isSpinBoardOpen = useSpinGameController((s) => s.isSpinBoardOpen);
-  const celebrationPopup = useSpinGameController((s) => s.celebrationPopup);
+  const isLineupIntroOpen = useCartController((s) => s.isLineupIntroOpen);
   const closeDrawer = useCartController((s) => s.closeDrawer);
   const items = useCartController((s) => s.items);
   const updateQuantity = useCartController((s) => s.updateQuantity);
@@ -53,8 +50,7 @@ export function CartDrawer() {
     overlayRef,
     panelRef,
     onClose: closeDrawer,
-    isPaused:
-      isFreeGameModalOpen || isLineupIntroOpen || isSpinBoardOpen || Boolean(celebrationPopup),
+    isPaused: isFreeGameModalOpen || isLineupIntroOpen,
   });
 
   const handleGoToCheckout = () => {

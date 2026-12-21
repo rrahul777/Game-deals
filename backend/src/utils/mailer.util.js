@@ -1,17 +1,17 @@
 /**
  * @file backend/src/utils/mailer.util.js
- * @description Nodemailer SMTP utility sending branded GAME DEALS order notifications (CID logo, full customer/order details, and spin/free-game prize status) to the store owner/admin.
+ * @description Nodemailer SMTP utility sending branded GAME DEALS order notifications (CID logo, full customer/order details, and Free Digital Game reward status) to the store owner/admin.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
-import { env } from '../config/env.js';
+import { env, getLiveSmtpConfig } from '../config/env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const BRAND_LOGO_CID = 'gamedeals-logo@gamedeals.com.np';
-export const BRAND_LOGO_PATH = path.resolve(
+export const BRAND_EMAIL_LOGO_PATH = path.resolve(
   __dirname,
   '..',
   '..',
@@ -19,8 +19,20 @@ export const BRAND_LOGO_PATH = path.resolve(
   'frontend',
   'public',
   'brand',
-  'gamedeals-logo.png'
+  'gamedeals-email-logo.png'
 );
+export const BRAND_LOGO_PATH = fs.existsSync(BRAND_EMAIL_LOGO_PATH)
+  ? BRAND_EMAIL_LOGO_PATH
+  : path.resolve(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      'frontend',
+      'public',
+      'brand',
+      'gamedeals-logo.png'
+    );
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let mailerTestOverride = null;
@@ -36,10 +48,11 @@ export function setMailerTestOverride(override) {
 
 function resolveSmtpConfig(explicitConfig) {
   if (explicitConfig) return explicitConfig;
+  const liveConfig = getLiveSmtpConfig();
   if (mailerTestOverride?.smtpConfig) {
-    return { ...env.smtp, ...mailerTestOverride.smtpConfig };
+    return { ...liveConfig, ...mailerTestOverride.smtpConfig };
   }
-  return env.smtp;
+  return liveConfig;
 }
 
 /**
@@ -90,92 +103,16 @@ function formatNepalTimestamp(timestamp) {
 }
 
 /**
- * Determines post-checkout Paid Spin unlock tier based on paid merchandise subtotal.
- * @param {number} subtotal - Paid merchandise subtotal in NPR.
- * @returns {{ unlocked: boolean, spins: number, code: string|null, title: string }} Post-order spin qualification.
- */
-export function getPostOrderSpinQualification(subtotal) {
-  const safe = Math.max(0, Number(subtotal) || 0);
-  if (safe >= 10000) {
-    return {
-      unlocked: true,
-      spins: 3,
-      code: 'ORDER3SPIN',
-      title: 'Tier 3 Paid Spin Bonus (3 Spins Unlocked)',
-    };
-  }
-  if (safe >= 5000) {
-    return {
-      unlocked: true,
-      spins: 2,
-      code: 'ORDER2SPIN',
-      title: 'Tier 2 Paid Spin Bonus (2 Spins Unlocked)',
-    };
-  }
-  if (safe >= 2500) {
-    return {
-      unlocked: true,
-      spins: 1,
-      code: 'ORDER1SPIN',
-      title: 'Tier 1 Paid Spin Bonus (1 Spin Unlocked)',
-    };
-  }
-  return {
-    unlocked: false,
-    spins: 0,
-    code: null,
-    title: 'Not unlocked (Paid subtotal under NPR 2,500)',
-  };
-}
-
-/**
- * Extracts and normalizes all Spin & Win prizes, Free Digital Games, and paid-spin eligibility for an order.
+ * Extracts and normalizes all Free Digital Games claimed on an order.
  * @param {Record<string, any>} order - Order document or plain object.
  * @returns {{
- *   hasWonSpinPrize: boolean,
- *   spinPrizes: Array<{ id: string, title: string, valueNpr: number, claimCode: string, categorySlug: string, note: string }>,
- *   spinPrizeValueNpr: number,
  *   hasFreeGames: boolean,
  *   freeGames: Array<{ id: string, title: string, platform: string, genre: string, tier: number|string, regularPrice: number }>,
  *   freeGamesValueNpr: number,
- *   hasAnyPrizeOrGift: boolean,
- *   postOrderSpinUnlock: { unlocked: boolean, spins: number, code: string|null, title: string }
- * }} Normalized prize summary.
+ *   hasAnyPrizeOrGift: boolean
+ * }} Normalized Free Games reward summary.
  */
 export function extractOrderPrizeSummary(order = {}) {
-  const explicitSpinPrizes = Array.isArray(order.spinPrizes) ? order.spinPrizes : [];
-  const itemSpinPrizes = (Array.isArray(order.items) ? order.items : [])
-    .filter((item) => item?.isFreeGift || item?.wonFromSpin)
-    .map((item, idx) => ({
-      id: item.productId || item.key || `spin-item-${idx}`,
-      title: item.name || 'Spin Game Prize',
-      valueNpr: Math.max(0, Number(item.oldPrice) || 0),
-      claimCode: item.claimCode || item.variantLabel || 'SPIN WIN',
-      categorySlug: item.categorySlug || 'accessories',
-      note: 'Claimed in cart (NPR 0)',
-    }));
-
-  const mergedSpinMap = new Map();
-  for (const raw of [...explicitSpinPrizes, ...itemSpinPrizes]) {
-    if (!raw) continue;
-    const title = String(raw.title || raw.name || 'Spin Prize').trim();
-    const claimCode = String(raw.claimCode || raw.variantLabel || 'SPIN WIN').trim();
-    const dedupKey = `${claimCode.toLowerCase()}::${title.toLowerCase()}`;
-    if (!mergedSpinMap.has(dedupKey)) {
-      mergedSpinMap.set(dedupKey, {
-        id: String(raw.id || dedupKey),
-        title,
-        valueNpr: Math.max(0, Number(raw.valueNpr ?? raw.oldPrice) || 0),
-        claimCode,
-        categorySlug: String(raw.categorySlug || 'accessories'),
-        note: String(raw.note || 'Won in Spin & Win Game'),
-      });
-    }
-  }
-
-  const spinPrizes = [...mergedSpinMap.values()];
-  const spinPrizeValueNpr = spinPrizes.reduce((sum, p) => sum + p.valueNpr, 0);
-
   const freeGames = (Array.isArray(order.freeGames) ? order.freeGames : []).map((g, idx) => ({
     id: String(g?.id || `game-${idx}`),
     title: String(g?.title || 'Free Digital Game'),
@@ -186,18 +123,11 @@ export function extractOrderPrizeSummary(order = {}) {
   }));
   const freeGamesValueNpr = freeGames.reduce((sum, g) => sum + g.regularPrice, 0);
 
-  const subtotal = Math.max(0, Number(order.pricing?.subtotal) || 0);
-  const postOrderSpinUnlock = getPostOrderSpinQualification(subtotal);
-
   return {
-    hasWonSpinPrize: spinPrizes.length > 0,
-    spinPrizes,
-    spinPrizeValueNpr,
     hasFreeGames: freeGames.length > 0,
     freeGames,
     freeGamesValueNpr,
-    hasAnyPrizeOrGift: spinPrizes.length > 0 || freeGames.length > 0,
-    postOrderSpinUnlock,
+    hasAnyPrizeOrGift: freeGames.length > 0,
   };
 }
 
@@ -206,7 +136,7 @@ export function extractOrderPrizeSummary(order = {}) {
  * @param {typeof env.smtp} [smtpConfig=env.smtp] - SMTP config object.
  * @returns {boolean} True when Nodemailer can send real emails.
  */
-export function isSmtpConfigured(smtpConfig = env.smtp) {
+export function isSmtpConfigured(smtpConfig = getLiveSmtpConfig()) {
   if (!smtpConfig) return false;
   const hasTransport = Boolean(smtpConfig.service || smtpConfig.host);
   const hasAuth = Boolean(smtpConfig.user && smtpConfig.pass);
@@ -262,7 +192,7 @@ export function getSmtpStatusSummary(explicitSmtpConfig) {
  * @param {typeof env.smtp} [smtpConfig=env.smtp] - SMTP configuration.
  * @returns {import('nodemailer').Transporter} Nodemailer transporter instance.
  */
-export function createMailerTransporter(smtpConfig = env.smtp) {
+export function createMailerTransporter(smtpConfig = getLiveSmtpConfig()) {
   const transportOptions = {
     ...(smtpConfig.service
       ? { service: smtpConfig.service }
@@ -343,7 +273,7 @@ const PAYMENT_STATUS_DISPLAY = Object.freeze({
 /**
  * Builds the HTML, plain-text, subject, and CID logo attachments for an owner order notification email.
  * Designed so both technical and non-technical store owners can scan order status, customer contact,
- * delivery steps, and Spin/Free-Game prize status at a glance.
+ * delivery steps, and Free Digital Game claim status at a glance.
  * @param {Record<string, any>} order - Full order object.
  * @param {{ isTest?: boolean, storeBaseUrl?: string, logoPath?: string }} [options={}] - Formatting options.
  * @returns {{
@@ -410,18 +340,17 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
     (item) => !item?.isFreeGift && !item?.wonFromSpin
   );
 
-  const prizeSubjectTag = prizeSummary.hasWonSpinPrize
-    ? `WON ${prizeSummary.spinPrizes.length} SPIN PRIZE`
-    : prizeSummary.hasFreeGames
-      ? 'FREE GAME UNLOCKED'
-      : 'No Prize Won';
+  const prizeSubjectTag = prizeSummary.hasFreeGames
+    ? `${prizeSummary.freeGames.length} FREE GAME(S)`
+    : 'No Free Game';
 
-  const subject = `${isTest ? '[SAMPLE] ' : ''}[GAME DEALS] ${paymentDisplay.badge} — Order ${orderNumber} (${formatNpr(total)}) · ${recipientName} | ${prizeSubjectTag}`;
+  const subject = `${isTest ? '[SAMPLE] ' : ''}Order ${orderNumber} — ${recipientName}`;
+  const preheaderText = `${paymentDisplay.badge} · ${formatNpr(total)} · ${prizeSubjectTag} · ${city}, ${district}`;
 
   const attachments = hasLogo
     ? [
         {
-          filename: 'gamedeals-logo.png',
+          filename: path.basename(logoPath),
           path: logoPath,
           cid: BRAND_LOGO_CID,
           contentDisposition: 'inline',
@@ -429,7 +358,7 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
       ]
     : [];
 
-  // Build HTML rows for ordered items, won Spin & Win prizes, and free digital games
+  // Build HTML rows for ordered items and claimed free digital games
   const paidItemsRowsHtml =
     paidItems.length > 0
       ? paidItems
@@ -462,26 +391,6 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
           </td>
         </tr>`;
 
-  const spinPrizeRowsHtml = prizeSummary.spinPrizes
-    .map(
-      (prize) => `
-        <tr>
-          <td style="padding:11px 14px;border-bottom:1px solid #fde68a;background:#fffbeb;font-size:13px;color:#78350f;">
-            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#d97706;color:#ffffff;font-size:10px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;margin-right:6px;">
-              PACK FREE PRIZE
-            </span>
-            <strong>${escapeHtml(prize.title)}</strong>
-            <div style="font-size:12px;color:#92400e;margin-top:3px;">
-              Gift Code: <strong>${escapeHtml(prize.claimCode)}</strong> &middot; ${escapeHtml(prize.note)}
-            </div>
-          </td>
-          <td style="padding:11px 10px;border-bottom:1px solid #fde68a;background:#fffbeb;font-size:13px;font-weight:700;color:#78350f;text-align:center;">&times;1</td>
-          <td style="padding:11px 10px;border-bottom:1px solid #fde68a;background:#fffbeb;font-size:12px;color:#92400e;text-align:right;white-space:nowrap;">Worth ${formatNpr(prize.valueNpr)}</td>
-          <td style="padding:11px 14px;border-bottom:1px solid #fde68a;background:#fffbeb;font-size:13px;font-weight:800;color:#15803d;text-align:right;white-space:nowrap;">FREE</td>
-        </tr>`
-    )
-    .join('');
-
   const freeGameRowsHtml = prizeSummary.freeGames
     .map(
       (game) => `
@@ -502,26 +411,20 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
     )
     .join('');
 
-  const spinPrizeVerdictBg = prizeSummary.hasWonSpinPrize ? '#ecfdf5' : '#f8fafc';
-  const spinPrizeVerdictBorder = prizeSummary.hasWonSpinPrize ? '#10b981' : '#cbd5e1';
-  const spinPrizeVerdictColor = prizeSummary.hasWonSpinPrize ? '#065f46' : '#334155';
-  const spinPrizeVerdictLabel = prizeSummary.hasWonSpinPrize
-    ? `YES — Customer WON ${prizeSummary.spinPrizes.length} Spin Prize(s) (Worth ${formatNpr(prizeSummary.spinPrizeValueNpr)})`
-    : 'NO — Customer has NOT won any Spin & Win prize on this order';
-
+  const freeGameVerdictBg = prizeSummary.hasFreeGames ? '#ecfdf5' : '#f8fafc';
+  const freeGameVerdictBorder = prizeSummary.hasFreeGames ? '#10b981' : '#cbd5e1';
+  const freeGameVerdictColor = prizeSummary.hasFreeGames ? '#065f46' : '#334155';
   const freeGameVerdictLabel = prizeSummary.hasFreeGames
     ? `YES — ${prizeSummary.freeGames.length} Free Digital Game(s) Claimed (Worth ${formatNpr(prizeSummary.freeGamesValueNpr)})`
     : 'NO — No Free Digital Games claimed on this order';
 
-  const extraRewardActionHint =
-    prizeSummary.hasWonSpinPrize || prizeSummary.hasFreeGames
-      ? 'Important for Packing: Include the free spin gift(s) / send the digital game key shown in the items list below.'
-      : 'No bonus gifts or free game keys need to be added — only pack the ordered gear below.';
+  const extraRewardActionHint = prizeSummary.hasFreeGames
+    ? 'Important: Send the Free Digital Game key(s) listed in the table below to the customer along with their order.'
+    : 'No free digital game keys need to be sent — only pack the ordered gear below.';
 
-  const ownerChecklistStep1 =
-    prizeSummary.hasWonSpinPrize || prizeSummary.hasFreeGames
-      ? 'Pack the ordered item(s) AND include the Spin Prize / Free Game key listed below.'
-      : 'Pack the ordered item(s) listed in the table below.';
+  const ownerChecklistStep1 = prizeSummary.hasFreeGames
+    ? 'Pack the ordered item(s) AND send the Free Digital Game key(s) listed below.'
+    : 'Pack the ordered item(s) listed in the table below.';
   const ownerChecklistStep2 = `Call or message ${escapeHtml(recipientName)} (${escapeHtml(displayPhone)}) to confirm delivery timing.`;
   const ownerChecklistStep3 = isOutsideValley
     ? `Send via outside-valley courier to ${escapeHtml(city)}, ${escapeHtml(district)}.`
@@ -535,7 +438,10 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
   <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#eef2f6;padding:24px 12px;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#eef2f6;">
+    ${escapeHtml(preheaderText)}
+  </div>
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#eef2f6;padding:20px 10px;">
     <tr>
       <td align="center">
         <table role="presentation" cellpadding="0" cellspacing="0" width="660" style="max-width:660px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
@@ -544,9 +450,9 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
             <td style="height:6px;background:linear-gradient(90deg,#7c5cff 0%,#22d3ee 50%,#10b981 100%);font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
-          <!-- Dark Brand Header with CID Gaming Controller Logo -->
+          <!-- Dark Brand Header with Prominent High-Contrast CID Gaming Controller Logo -->
           <tr>
-            <td bgcolor="#0b0d17" style="background-color:#0b0d17;background-image:linear-gradient(135deg,#0b0d17 0%,#151835 58%,#271b59 100%);padding:24px 26px;">
+            <td bgcolor="#0b0d17" style="background-color:#0b0d17;background-image:linear-gradient(135deg,#0b0d17 0%,#151835 58%,#271b59 100%);padding:22px 22px;">
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                 <tr>
                   <td style="vertical-align:middle;">
@@ -554,17 +460,17 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
                       <tr>
                         ${
                           hasLogo
-                            ? `<td bgcolor="#161a36" style="vertical-align:middle;background-color:#161a36;border:1px solid #5b45ff;border-radius:12px;padding:9px 12px;">
-                                <img src="cid:${BRAND_LOGO_CID}" alt="GAME DEALS Gaming Controller Logo" width="52" height="29" style="display:block;border:0;width:52px;height:29px;" />
+                            ? `<td style="vertical-align:middle;">
+                                <img src="cid:${BRAND_LOGO_CID}" alt="GAME DEALS Gaming Controller Logo" width="84" height="53" style="display:block;border:0;width:84px;height:53px;border-radius:12px;" />
                               </td>
-                              <td style="width:12px;">&nbsp;</td>`
+                              <td style="width:14px;">&nbsp;</td>`
                             : ''
                         }
                         <td style="vertical-align:middle;">
-                          <div style="font-size:21px;font-weight:900;letter-spacing:0.06em;color:#ffffff;text-transform:uppercase;line-height:1.1;">
+                          <div style="font-size:21px;font-weight:900;letter-spacing:0.06em;color:#ffffff;text-transform:uppercase;line-height:1.1;white-space:nowrap;">
                             GAME DEALS
                           </div>
-                          <div style="margin-top:4px;">
+                          <div style="margin-top:5px;white-space:nowrap;">
                             <span style="font-size:10px;font-weight:700;letter-spacing:0.18em;color:#cbd5e1;text-transform:uppercase;">NEPAL</span>
                             <span style="display:inline-block;margin-left:5px;padding:2px 7px;border-radius:4px;border:1px solid #19996b;background:#07261b;color:#34d399;font-size:9px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">GEAR STORE</span>
                           </div>
@@ -572,14 +478,14 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
                       </tr>
                     </table>
                   </td>
-                  <td style="vertical-align:middle;text-align:right;">
-                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${isTest ? '#1e293b' : '#065f46'};border:1px solid ${isTest ? '#38bdf8' : '#10b981'};font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${isTest ? '#7dd3fc' : '#a7f3d0'};">
-                      ${isTest ? 'Sample Order Preview' : 'New Customer Order'}
+                  <td style="vertical-align:middle;text-align:right;padding-left:10px;">
+                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${isTest ? '#1e293b' : '#065f46'};border:1px solid ${isTest ? '#38bdf8' : '#10b981'};font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${isTest ? '#7dd3fc' : '#a7f3d0'};white-space:nowrap;">
+                      ${isTest ? 'Sample Preview' : 'New Order'}
                     </span>
-                    <div style="margin-top:6px;font-size:18px;font-weight:800;color:#ffffff;">
+                    <div style="margin-top:7px;font-size:16px;font-weight:800;color:#ffffff;white-space:nowrap;">
                       ${escapeHtml(orderNumber)}
                     </div>
-                    <div style="margin-top:2px;font-size:11px;color:#cbd5e1;">
+                    <div style="margin-top:2px;font-size:11px;color:#cbd5e1;white-space:nowrap;">
                       ${escapeHtml(createdDisplay)}
                     </div>
                   </td>
@@ -591,9 +497,9 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
           ${
             isTest
               ? `<tr>
-                  <td style="padding:12px 26px 0 26px;">
+                  <td style="padding:14px 22px 0 22px;">
                     <div style="padding:10px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;color:#1e40af;line-height:1.45;">
-                      <strong>Preview Only:</strong> You clicked <em>Send Sample Order Email</em> from your Store Dashboard. No real customer order was charged or dispatched — this shows exactly how real order emails look.
+                      <strong>Preview Only:</strong> Sample order alert sent from your Store Dashboard. No real order was placed.
                     </div>
                   </td>
                 </tr>`
@@ -602,7 +508,7 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
 
           <!-- PAYMENT & ORDER AT-A-GLANCE HERO CARD -->
           <tr>
-            <td style="padding:18px 26px 8px 26px;">
+            <td style="padding:16px 22px 8px 22px;">
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:${paymentDisplay.bg};border:2px solid ${paymentDisplay.border};border-radius:14px;">
                 <tr>
                   <td style="padding:16px 18px;">
@@ -612,22 +518,22 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
                           <span style="display:inline-block;padding:4px 11px;border-radius:999px;background:${paymentDisplay.pillBg};color:#ffffff;font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">
                             ${escapeHtml(paymentDisplay.badge)}
                           </span>
-                          <div style="margin-top:8px;font-size:18px;font-weight:800;color:${paymentDisplay.textColor};">
-                            ${escapeHtml(paymentDisplay.headline)} &middot; ${escapeHtml(status)}
+                          <div style="margin-top:9px;font-size:17px;font-weight:800;color:${paymentDisplay.textColor};line-height:1.3;">
+                            ${escapeHtml(paymentDisplay.headline)}
                           </div>
-                          <div style="margin-top:4px;font-size:13px;color:#334155;line-height:1.45;">
-                            ${escapeHtml(paymentDisplay.summary)}
+                          <div style="margin-top:4px;font-size:12px;color:#334155;line-height:1.45;">
+                            <strong>Status:</strong> ${escapeHtml(status)} &middot; ${escapeHtml(paymentDisplay.summary)}
                           </div>
                         </td>
                         <td style="vertical-align:top;text-align:right;white-space:nowrap;padding-left:14px;">
-                          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#475569;">
+                          <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#475569;">
                             Order Total
                           </div>
-                          <div style="margin-top:3px;font-size:24px;font-weight:900;color:#0f172a;">
+                          <div style="margin-top:4px;font-size:21px;font-weight:900;color:#0f172a;white-space:nowrap;">
                             ${formatNpr(total)}
                           </div>
-                          <div style="margin-top:2px;font-size:12px;font-weight:600;color:#475569;">
-                            Method: ${escapeHtml(paymentMethodLabel)}
+                          <div style="margin-top:3px;font-size:11px;font-weight:600;color:#475569;">
+                            ${escapeHtml(paymentMethodLabel)}
                           </div>
                         </td>
                       </tr>
@@ -640,11 +546,11 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
 
           <!-- SIMPLE "WHAT TO DO NEXT" CHECKLIST FOR NON-TECH OWNERS -->
           <tr>
-            <td style="padding:8px 26px;">
+            <td style="padding:8px 22px;">
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;">
                 <tr>
                   <td style="padding:14px 16px;">
-                    <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#334155;margin-bottom:8px;">
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#334155;margin-bottom:8px;">
                       What to Do Next (3 Simple Steps)
                     </div>
                     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="font-size:13px;color:#1e293b;line-height:1.5;">
@@ -661,12 +567,12 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
                     <div style="margin-top:12px;">
                       ${
                         telHref
-                          ? `<a href="${escapeHtml(telHref)}" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;margin-right:8px;margin-bottom:6px;">Call Customer (${escapeHtml(displayPhone)})</a>`
+                          ? `<a href="${escapeHtml(telHref)}" style="display:inline-block;padding:9px 15px;border-radius:9px;background:#4f46e5;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;margin-right:8px;margin-bottom:6px;">Call Customer (${escapeHtml(displayPhone)})</a>`
                           : ''
                       }
                       ${
                         hasEmailLink
-                          ? `<a href="mailto:${escapeHtml(customerEmail)}" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-size:12px;font-weight:700;text-decoration:none;margin-bottom:6px;">Email Customer</a>`
+                          ? `<a href="mailto:${escapeHtml(customerEmail)}" style="display:inline-block;padding:9px 15px;border-radius:9px;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-size:12px;font-weight:700;text-decoration:none;margin-bottom:6px;">Email Customer</a>`
                           : ''
                       }
                     </div>
@@ -676,36 +582,32 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
             </td>
           </tr>
 
-          <!-- PRIZE & REWARD VERDICT ("Did customer win prize or not?") -->
+          <!-- FREE DIGITAL GAMES REWARD VERDICT ("Did customer claim a free game or not?") -->
           <tr>
-            <td style="padding:8px 26px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:${spinPrizeVerdictBg};border:2px solid ${spinPrizeVerdictBorder};border-radius:12px;">
+            <td style="padding:8px 22px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:${freeGameVerdictBg};border:2px solid ${freeGameVerdictBorder};border-radius:12px;">
                 <tr>
                   <td style="padding:15px 16px;">
-                    <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:${spinPrizeVerdictColor};">
-                      Did This Customer Win a Prize? (Won or Not)
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:${freeGameVerdictColor};">
+                      Free Digital Games Reward Status (Claimed or Not)
                     </div>
-                    <div style="margin-top:6px;font-size:15px;font-weight:800;color:${spinPrizeVerdictColor};">
-                      Spin &amp; Win Game Prize: ${escapeHtml(spinPrizeVerdictLabel)}
+                    <div style="margin-top:6px;font-size:15px;font-weight:800;color:${freeGameVerdictColor};">
+                      Free Digital Games: ${escapeHtml(freeGameVerdictLabel)}
                     </div>
                     ${
-                      prizeSummary.hasWonSpinPrize
+                      prizeSummary.hasFreeGames
                         ? `<ul style="margin:8px 0 0 18px;padding:0;font-size:13px;color:#065f46;">
-                            ${prizeSummary.spinPrizes
+                            ${prizeSummary.freeGames
                               .map(
-                                (p) =>
-                                  `<li style="margin-bottom:4px;"><strong>${escapeHtml(p.title)}</strong> &mdash; Gift Code: <strong>${escapeHtml(p.claimCode)}</strong> (Worth ${formatNpr(p.valueNpr)}, ${escapeHtml(p.note)})</li>`
+                                (g) =>
+                                  `<li style="margin-bottom:4px;"><strong>${escapeHtml(g.title)}</strong> &mdash; ${escapeHtml(g.platform)} (Worth ${formatNpr(g.regularPrice)} &rarr; FREE)</li>`
                               )
                               .join('')}
                           </ul>`
                         : ''
                     }
-                    <div style="margin-top:8px;font-size:14px;font-weight:700;color:#0f172a;">
-                      Free Digital Games: ${escapeHtml(freeGameVerdictLabel)}
-                    </div>
-                    <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#ffffff;border:1px solid #e2e8f0;font-size:12px;color:#334155;">
+                    <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:#ffffff;border:1px solid #e2e8f0;font-size:12px;color:#334155;line-height:1.5;">
                       <strong>Owner Reminder:</strong> ${escapeHtml(extraRewardActionHint)}<br/>
-                      <strong>Extra Post-Order Spins Earned:</strong> ${escapeHtml(prizeSummary.postOrderSpinUnlock.title)} &nbsp;|&nbsp;
                       <strong>Promo Code Used:</strong> ${order.couponCode ? `${escapeHtml(order.couponCode)} (-${formatNpr(discount)})` : 'None'}
                     </div>
                   </td>
@@ -716,7 +618,7 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
 
           <!-- FULL CUSTOMER & DELIVERY DETAILS -->
           <tr>
-            <td style="padding:10px 26px;">
+            <td style="padding:10px 22px;">
               <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#475569;margin-bottom:8px;">
                 Who Ordered &amp; Where to Deliver
               </div>
@@ -759,17 +661,17 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
                 </tr>
                 <tr>
                   <td style="padding:10px 14px;background:#f8fafc;font-size:12px;font-weight:700;color:#475569;">Customer Note</td>
-                  <td style="padding:10px 14px;font-size:13px;color:#334155;">${notes ? `<span style="background:#fef9c3;padding:2px 6px;border-radius:4px;">${escapeHtml(notes)}</span>` : '<span style="color:#94a3b8;">No special delivery instructions left by customer</span>'}</td>
+                  <td style="padding:10px 14px;font-size:13px;color:#1e293b;">${notes ? `<div style="border-left:3px solid #7c5cff;padding:4px 10px;background:#f8fafc;border-radius:4px;">${escapeHtml(notes)}</div>` : '<span style="color:#94a3b8;">No special delivery instructions left by customer</span>'}</td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <!-- ORDERED ITEMS, SPIN PRIZES & FREE GAMES TABLE -->
+          <!-- ORDERED ITEMS & FREE GAMES TABLE -->
           <tr>
-            <td style="padding:10px 26px;">
+            <td style="padding:10px 22px;">
               <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#475569;margin-bottom:8px;">
-                What to Pack (Items &amp; Free Prizes)
+                What to Pack (Items &amp; Free Digital Games)
               </div>
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
                 <tr style="background:#0f172a;color:#f8fafc;">
@@ -779,7 +681,6 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
                   <th align="right" style="padding:10px 14px;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">Total</th>
                 </tr>
                 ${paidItemsRowsHtml}
-                ${spinPrizeRowsHtml}
                 ${freeGameRowsHtml}
               </table>
             </td>
@@ -787,7 +688,7 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
 
           <!-- BILLING & PAYMENT SUMMARY -->
           <tr>
-            <td style="padding:10px 26px 18px 26px;">
+            <td style="padding:10px 22px 18px 22px;">
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;">
                 <tr>
                   <td style="padding:15px 16px;">
@@ -856,21 +757,16 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
     ``,
     `WHAT TO DO NEXT`,
     `---------------`,
-    `1. Pack Parcel: ${prizeSummary.hasWonSpinPrize || prizeSummary.hasFreeGames ? 'Pack ordered gear AND include Spin Prize / Free Game listed below.' : 'Pack the ordered gear listed below.'}`,
+    `1. Pack Parcel: ${prizeSummary.hasFreeGames ? 'Pack ordered gear AND send Free Digital Game key(s) listed below.' : 'Pack the ordered gear listed below.'}`,
     `2. Call Customer: ${recipientName} at ${displayPhone}`,
     `3. Deliver To: ${street}, ${city}, ${district} (${deliveryZone})`,
     ``,
-    `DID CUSTOMER WIN A PRIZE?`,
+    `FREE DIGITAL GAMES STATUS`,
     `-------------------------`,
-    `Spin & Win Game Prize: ${spinPrizeVerdictLabel}`,
-    ...prizeSummary.spinPrizes.map(
-      (p) => `  * ${p.title} | Gift Code: ${p.claimCode} | Value: ${formatNpr(p.valueNpr)} (${p.note})`
-    ),
     `Free Digital Games: ${freeGameVerdictLabel}`,
     ...prizeSummary.freeGames.map(
       (g) => `  * ${g.title} (${g.platform}, Tier ${g.tier}) | Worth: ${formatNpr(g.regularPrice)} -> FREE`
     ),
-    `Extra Post-Order Spins Earned: ${prizeSummary.postOrderSpinUnlock.title}`,
     `Promo Code Used: ${order.couponCode ? `${order.couponCode} (-${formatNpr(discount)})` : 'None'}`,
     ``,
     `CUSTOMER & DELIVERY DETAILS`,
@@ -1069,7 +965,7 @@ export async function sendCustomerOrderCopyEmail(order, options = {}) {
 }
 
 /**
- * Verifies SMTP credentials and dispatches a sample GAME DEALS order email (with logo & prize status) to the owner.
+ * Verifies SMTP credentials and dispatches a sample GAME DEALS order email (with logo & free digital game status) to the owner.
  * @param {{ toEmail?: string, triggeredBy?: string, smtpConfig?: typeof env.smtp, transporter?: import('nodemailer').Transporter }} [options={}] - Options.
  * @returns {Promise<ReturnType<typeof sendOrderNotificationEmail>>} Test email result.
  */
@@ -1101,7 +997,7 @@ export async function sendTestNotificationEmail(options = {}) {
     email: 'customer@example.com',
     phone: '9801234567',
     address: {
-      recipientName: `Aarav Shrestha (${options.triggeredBy ? 'Sample Check' : 'Owner Preview'})`,
+      recipientName: 'Aarav Shrestha',
       street: 'Jhamsikhel Ward 3, Near Storefront',
       city: 'Lalitpur',
       district: 'Lalitpur',
@@ -1127,24 +1023,14 @@ export async function sendTestNotificationEmail(options = {}) {
         price: 7500,
       },
     ],
-    spinPrizes: [
-      {
-        id: 'prize-sample-1',
-        title: 'Coiled Aviator USB-C Cable',
-        valueNpr: 1200,
-        claimCode: 'GD-PRIZE-9999',
-        categorySlug: 'accessories',
-        note: 'Sample Spin & Win prize preview',
-      },
-    ],
     freeGames: [
       {
         id: 'game-hollow-knight',
         title: 'Hollow Knight',
         platform: 'Steam PC Key',
         genre: 'Metroidvania',
-        tier: 2,
-        regularPrice: 1450,
+        tier: 1,
+        regularPrice: 550,
       },
     ],
     pricing: {

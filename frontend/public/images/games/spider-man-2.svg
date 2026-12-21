@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Marvel's Spider-Man 2 cover art">
+  <defs>
+    <linearGradient id="bg-spider-man-2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2D0A10" />
+      <stop offset="100%" stop-color="#090B14" />
+    </linearGradient>
+    <radialGradient id="glow-spider-man-2" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.48" />
+      <stop offset="65%" stop-color="#22D3EE" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#090B14" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-spider-man-2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EF4444" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="scrim-spider-man-2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#bg-spider-man-2)" />
+  <rect width="400" height="300" fill="url(#glow-spider-man-2)" />
+
+  <g stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1">
+    <path d="M200 116 L100 40 M200 116 L300 40 M200 116 L80 140 M200 116 L320 140 M200 116 L130 200 M200 116 L270 200" />
+    <circle cx="200" cy="116" r="36" fill="none" />
+    <circle cx="200" cy="116" r="68" fill="none" />
+  </g>
+
+  <ellipse cx="200" cy="116" rx="46" ry="56" fill="#B91C1C" stroke="#0B0D12" stroke-width="3" />
+  <path d="M164 102 L192 120 L170 124 Z" fill="#FFFFFF" stroke="#0B0D12" stroke-width="2" />
+  <path d="M236 102 L208 120 L230 124 Z" fill="#FFFFFF" stroke="#0B0D12" stroke-width="2" />
+
+  <rect width="400" height="300" fill="url(#scrim-spider-man-2)" />
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-spider-man-2)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#EF4444" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 3 · AAA</text>
+
+  <text x="20" y="254" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="800" letter-spacing="-0.4">Marvel's Spider-Man 2</text>
+  <text x="20" y="281" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">SUPERHERO ACTION</text>
+</svg>

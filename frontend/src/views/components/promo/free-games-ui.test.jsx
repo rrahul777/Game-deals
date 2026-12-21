@@ -5,17 +5,20 @@
  * @usedBy Vitest test runner.
  */
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { useCartController } from '../../../controllers/cart.controller.js';
 import freeGamesData from '../../../data/freeGames.data.json';
+import { CheckoutConfirmation } from '../checkout/checkout-confirmation.view.jsx';
 import { OrderSummary } from '../checkout/order-summary.view.jsx';
 import { CartDrawer } from '../cart/cart-drawer.view.jsx';
 import { CartPage } from '../../pages/cart.page.jsx';
 import { FreeGameModal } from './free-game-modal.view.jsx';
 import { FreeGamesMilestoneBar } from './free-games-milestone-bar.view.jsx';
 import { FreeGamesPromoBanner } from './free-games-promo-banner.view.jsx';
+import { FullScreenConfettiEffect } from './fullscreen-confetti-effect.view.jsx';
 import { GameCoverArt } from './game-cover-art.view.jsx';
+import { LineupIntroModal } from './lineup-intro-modal.view.jsx';
 
 const sampleProduct1500 = {
   id: 'prod-1500',
@@ -276,5 +279,114 @@ describe('Free Games UI Components', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tier 2/i }));
     expect(useCartController.getState().isFreeGameModalOpen).toBe(true);
     expect(useCartController.getState().freeGameModalFilterTier).toBe(2);
+    expect(screen.queryByRole('button', { name: /Grab Free 3 Spins/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Spin Board/i })).not.toBeInTheDocument();
+  });
+
+  it('opens LineupIntroModal on Preview Free Game Lineup, requires Understood checkbox, and launches Guided Tour in FreeGameModal', () => {
+    render(
+      <MemoryRouter>
+        <FreeGamesPromoBanner variant="home" />
+        <LineupIntroModal />
+        <FreeGameModal />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Preview Free Game Lineup/i }));
+
+    const introDialog = screen.getByRole('dialog', {
+      name: /Spend and Unlock Free Digital Games Guide/i,
+    });
+    expect(
+      within(introDialog).getByRole('heading', {
+        name: /Spend & Unlock Free Digital Games/i,
+      })
+    ).toBeInTheDocument();
+
+    const nextBtn = within(introDialog).getByRole('button', { name: /^Next$/i });
+    expect(nextBtn).toBeDisabled();
+
+    fireEvent.click(within(introDialog).getByRole('checkbox'));
+    expect(nextBtn).toBeEnabled();
+    fireEvent.click(nextBtn);
+
+    expect(
+      screen.getByRole('heading', { name: /Choose Your Free Digital Games/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Interactive Guided Tour/i })).toBeInTheDocument();
+    expect(screen.getByText('1 of 5')).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+    expect(screen.getByText('2 of 5')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Close Free Games Selection Modal/i }));
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('auto-starts the step-by-step Spotlight Guided Tour when Select Free Game is clicked and fires confetti when claiming a game', () => {
+    useCartController.getState().addItem(sampleProduct6000);
+
+    render(
+      <MemoryRouter>
+        <FreeGamesPromoBanner variant="home" />
+        <FreeGameModal />
+        <FullScreenConfettiEffect />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('button', { name: /Guided Tour/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Select Free Game/i }));
+
+    expect(screen.getByRole('region', { name: /Interactive Guided Tour/i })).toBeInTheDocument();
+    expect(screen.getByText('1 of 5')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+
+    const selectBtns = screen.getAllByRole('button', { name: /Select Free Game/i });
+    fireEvent.click(selectBtns[selectBtns.length - 1]);
+    expect(screen.getByTestId('fullscreen-confetti-effect')).toBeInTheDocument();
+  });
+
+  it('includes 22 Free Digital Games across 3 tiers and renders Free Digital Games Included on CheckoutConfirmation', () => {
+    expect(freeGamesData.games).toHaveLength(22);
+    expect(freeGamesData.games.map((g) => g.id)).toEqual(
+      expect.arrayContaining([
+        'game-dead-cells',
+        'game-portal-2',
+        'game-sekiro',
+        'game-hogwarts-legacy',
+        'game-spider-man-2',
+        'game-ghost-of-tsushima',
+      ])
+    );
+
+    const mockOrder = {
+      orderNumber: 'GD-2026-4455',
+      deliveryZone: 'inside-valley',
+      status: 'Confirmed (Payment Done)',
+      paymentMethod: 'Cash on Delivery',
+      payment: { status: 'paid' },
+      phone: '9841234567',
+      email: 'rahul@example.com',
+      address: {
+        recipientName: 'Rahul Singh',
+        street: 'Thapathali',
+        city: 'Kathmandu',
+        district: 'Kathmandu',
+      },
+      items: [],
+      freeGames: [freeGamesData.games[0]],
+      pricing: { subtotal: 6000, discount: 0, deliveryFee: 100, total: 6100, advanceRequired: 0 },
+    };
+
+    render(
+      <MemoryRouter>
+        <CheckoutConfirmation order={mockOrder} onStartNewOrder={vi.fn()} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/Free Digital Games Included!/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 Free Game at NPR 0/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Spin Game/i)).not.toBeInTheDocument();
   });
 });

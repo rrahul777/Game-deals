@@ -25,13 +25,16 @@ import { useAuthController } from '../../controllers/auth.controller.js';
 import { useToastController } from '../../controllers/toast.controller.js';
 import {
   fetchAdminBootstrap,
+  markAdminOrdersViewed,
 } from '../../services/admin.service.js';
-import { fetchBackendHealth } from '../../services/api.service.js';
+import { fetchBackendHealth, shouldUseBackendApi } from '../../services/api.service.js';
+import { subscribeCrossTabSync } from '../../services/product.service.js';
 import { COOKIE_KEYS, getCookie, setCookie } from '../../utils/cookie.util.js';
 import { formatPrice } from '../../utils/format-price.util.js';
 import { AdminBrandsTab } from '../components/admin/admin-brands-tab.view.jsx';
 import { AdminFreeGamesTab } from '../components/admin/admin-free-games-tab.view.jsx';
 import { AdminLoginGate } from '../components/admin/admin-login-gate.view.jsx';
+import { AdminNotificationBadge } from '../components/admin/admin-notification-badge.view.jsx';
 import { AdminOrdersTab } from '../components/admin/admin-orders-tab.view.jsx';
 import { AdminOverviewTab } from '../components/admin/admin-overview-tab.view.jsx';
 import { AdminProductsTab } from '../components/admin/admin-products-tab.view.jsx';
@@ -63,19 +66,19 @@ const ADMIN_FIRST_VISIT_TOUR_STEPS = [
     tab: 'overview',
     target: 'admin-quick-actions',
     title: '3. Quick Action Shortcuts',
-    body: 'Jump directly to Orders & Spin Wins, the 3-Step Product Upload Wizard, Brand Folders, or Free Games from these shortcut cards.',
+    body: 'Jump directly to Orders & Free Games, the 3-Step Product Upload Wizard, Brand Folders, or Free Games from these shortcut cards.',
   },
   {
     tab: 'overview',
     target: 'admin-charts',
     title: '4. Inventory & Rewards Bar Diagrams',
-    body: 'Compare In-Stock vs Out-of-Stock items by brand on the left, and monitor Order stages, Free Games claimed, and Spin Prizes won on the right.',
+    body: 'Compare In-Stock vs Out-of-Stock items by brand on the left, and monitor Order stages and Free Digital Games claimed on the right.',
   },
   {
     tab: 'orders',
     target: 'admin-orders-toolbar',
-    title: '5. Orders, Customers & Spin Game Wins',
-    body: 'Inspect all orders or filter "By Specific Person" to check customer details, won Spin Prizes, Free Games, and update order or payment status.',
+    title: '5. Orders, Customers & Free Game Claims',
+    body: 'Inspect all orders or filter "By Specific Person" to check customer details, claimed Free Digital Games, and update order or payment status.',
   },
   {
     tab: 'products',
@@ -134,6 +137,19 @@ export function AdminPage() {
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [emailConfig, setEmailConfig] = useState(null);
+  const [orderBadgePulse, setOrderBadgePulse] = useState(false);
+
+  // Track known order counts so live background refreshes notify Admin when new customer orders arrive
+  const hasLoadedOnceRef = useRef(false);
+  const prevOrdersCountRef = useRef(0);
+  const lastSyncAtRef = useRef(0);
+  const pulseTimerRef = useRef(null);
+  const optimisticallyViewedRef = useRef(new Set());
+
+  const getOrderCustomerKey = (order) =>
+    String(order?.email || order?.phone || order?.orderNumber || '')
+      .trim()
+      .toLowerCase();
 
   // Cookie-driven automatic Admin Spotlight Guided Tour (no tour button rendered anywhere in /admin)
   const pageRef = useRef(null);
@@ -143,34 +159,134 @@ export function AdminPage() {
   const [adminTourStep, setAdminTourStep] = useState(0);
   const [spotlightGeom, setSpotlightGeom] = useState(null);
 
-  const loadAllAdminData = useCallback(async ({ force = false } = {}) => {
-    setLoading(true);
-    setError('');
-    try {
-      const healthRes = await fetchBackendHealth();
-      setHealth(healthRes);
-
-      if (!healthRes.ok || !healthRes.dbConnected) {
-        setLoading(false);
-        return;
+  const applyBootstrapPayload = useCallback(
+    (data) => {
+      const incomingOrders = data?.orders || [];
+      const nextOrders = incomingOrders.map((order) => {
+        if (order?.adminViewed === true) {
+          optimisticallyViewedRef.current.delete(order.orderNumber);
+          return order;
+        }
+        if (optimisticallyViewedRef.current.has(order.orderNumber)) {
+          return { ...order, adminViewed: true };
+        }
+        return order;
+      });
+      if (hasLoadedOnceRef.current && nextOrders.length > prevOrdersCountRef.current) {
+        const latestOrder = nextOrders[0]?.orderNumber || 'New Order';
+        setOrderBadgePulse(true);
+        if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+        pulseTimerRef.current = setTimeout(() => setOrderBadgePulse(false), 1200);
+        showToast({
+          message: `New customer order received (${latestOrder})!`,
+          type: 'info',
+        });
       }
+      hasLoadedOnceRef.current = true;
+      prevOrdersCountRef.current = nextOrders.length;
+      lastSyncAtRef.current = Date.now();
 
-      const data = await fetchAdminBootstrap({ force });
+      const unreadByCustomer = new Map();
+      for (const order of nextOrders) {
+        if (order?.adminViewed !== true) {
+          const customerKey = getOrderCustomerKey(order);
+          unreadByCustomer.set(customerKey, (unreadByCustomer.get(customerKey) || 0) + 1);
+        }
+      }
+      const nextCustomers = (data?.customers || []).map((customer) => ({
+        ...customer,
+        unreadOrderCount:
+          unreadByCustomer.get(String(customer?.key || '').trim().toLowerCase()) || 0,
+      }));
 
       setStats(data?.stats || null);
       setProducts(data?.products || []);
       setBrands(data?.brands || []);
       setCategories(data?.categories || []);
       setFreeGames(data?.games || []);
-      setOrders(data?.orders || []);
-      setCustomers(data?.customers || []);
+      setOrders(nextOrders);
+      setCustomers(nextCustomers);
       setEmailConfig(data?.emailConfig || null);
-    } catch (err) {
-      setError(err?.message || 'Could not load admin dashboard.');
-    } finally {
-      setLoading(false);
+    },
+    [showToast]
+  );
+
+  const handleMarkOrdersViewed = useCallback(async (orderNumbers = []) => {
+    const uniqueNumbers = [
+      ...new Set(
+        (Array.isArray(orderNumbers) ? orderNumbers : [orderNumbers])
+          .map((num) => String(num || '').trim())
+          .filter(Boolean)
+      ),
+    ];
+    if (uniqueNumbers.length === 0) return;
+
+    const targetSet = new Set(uniqueNumbers);
+    for (const num of uniqueNumbers) {
+      optimisticallyViewedRef.current.add(num);
+    }
+
+    const viewedAt = new Date().toISOString();
+    setOrders((prevOrders) => {
+      const updatedOrders = prevOrders.map((order) =>
+        targetSet.has(order.orderNumber) && order.adminViewed !== true
+          ? { ...order, adminViewed: true, adminViewedAt: viewedAt }
+          : order
+      );
+      const unreadByCustomer = new Map();
+      for (const order of updatedOrders) {
+        if (order?.adminViewed !== true) {
+          const customerKey = getOrderCustomerKey(order);
+          unreadByCustomer.set(customerKey, (unreadByCustomer.get(customerKey) || 0) + 1);
+        }
+      }
+      setCustomers((prevCustomers) =>
+        prevCustomers.map((customer) => ({
+          ...customer,
+          unreadOrderCount:
+            unreadByCustomer.get(String(customer?.key || '').trim().toLowerCase()) || 0,
+        }))
+      );
+      return updatedOrders;
+    });
+
+    if (shouldUseBackendApi()) {
+      await markAdminOrdersViewed(uniqueNumbers).catch(() => {});
     }
   }, []);
+
+  const loadAllAdminData = useCallback(
+    async ({ force = false } = {}) => {
+      setLoading(true);
+      setError('');
+      try {
+        const healthRes = await fetchBackendHealth();
+        setHealth(healthRes);
+
+        if (!healthRes.ok || !healthRes.dbConnected) {
+          setLoading(false);
+          return;
+        }
+
+        const data = await fetchAdminBootstrap({ force });
+        applyBootstrapPayload(data);
+      } catch (err) {
+        setError(err?.message || 'Could not load admin dashboard.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applyBootstrapPayload]
+  );
+
+  const silentRefreshAdminData = useCallback(async () => {
+    try {
+      const data = await fetchAdminBootstrap({ force: false });
+      applyBootstrapPayload(data);
+    } catch {
+      // Ignore silent background polling errors so active admin forms are uninterrupted
+    }
+  }, [applyBootstrapPayload]);
 
   useEffect(() => {
     if (!signOutConfirmOpen || typeof window === 'undefined') return undefined;
@@ -192,9 +308,51 @@ export function AdminPage() {
         setAdminTourOpen(true);
       }
     } else {
+      hasLoadedOnceRef.current = false;
+      prevOrdersCountRef.current = 0;
+      optimisticallyViewedRef.current.clear();
       setLoading(false);
     }
   }, [user, loadAllAdminData]);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user?.role !== 'admin' || !health.dbConnected || !shouldUseBackendApi()) {
+      return undefined;
+    }
+
+    const unsubscribeSync = subscribeCrossTabSync((scope) => {
+      if (scope === 'orders') {
+        silentRefreshAdminData();
+      }
+    });
+
+    const handleVisibleRefresh = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastSyncAtRef.current >= 5000) {
+        silentRefreshAdminData();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibleRefresh);
+    document.addEventListener('visibilitychange', handleVisibleRefresh);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        silentRefreshAdminData();
+      }
+    }, 15_000);
+
+    return () => {
+      unsubscribeSync();
+      window.removeEventListener('focus', handleVisibleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibleRefresh);
+      window.clearInterval(intervalId);
+    };
+  }, [user?.role, health.dbConnected, silentRefreshAdminData]);
 
   const dismissAdminTour = useCallback(() => {
     setCookie(COOKIE_KEYS.ADMIN_TOUR_DONE, '1', 365);
@@ -483,6 +641,11 @@ export function AdminPage() {
   if (!user || user.role !== 'admin') {
     return <AdminLoginGate />;
   }
+
+  const unreadOrdersCount = orders.reduce(
+    (sum, order) => sum + (order?.adminViewed !== true ? 1 : 0),
+    0
+  );
 
   const renderOverlayPortal = (overlayNode) => {
     if (typeof document !== 'undefined' && document.body) {
@@ -784,6 +947,7 @@ export function AdminPage() {
       >
         {ADMIN_TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
+          const badgeCount = id === 'orders' ? unreadOrdersCount : 0;
           return (
             <button
               key={id}
@@ -796,7 +960,15 @@ export function AdminPage() {
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
+              <span>{label}</span>
+              {id === 'orders' && (
+                <AdminNotificationBadge
+                  count={badgeCount}
+                  pulse={orderBadgePulse}
+                  testId={`admin-tab-badge-${id}`}
+                  ariaLabel={`${label}: ${badgeCount} unread`}
+                />
+              )}
             </button>
           );
         })}
@@ -812,12 +984,19 @@ export function AdminPage() {
             orders={orders}
             freeGames={freeGames}
             emailConfig={emailConfig}
+            unreadOrdersCount={unreadOrdersCount}
+            orderBadgePulse={orderBadgePulse}
             onEmailConfigUpdate={setEmailConfig}
             onSelectTab={setActiveTab}
           />
         )}
         {activeTab === 'orders' && (
-          <AdminOrdersTab orders={orders} customers={customers} onRefresh={loadAllAdminData} />
+          <AdminOrdersTab
+            orders={orders}
+            customers={customers}
+            onRefresh={loadAllAdminData}
+            onMarkOrdersViewed={handleMarkOrdersViewed}
+          />
         )}
         {activeTab === 'products' && (
           <AdminProductsTab

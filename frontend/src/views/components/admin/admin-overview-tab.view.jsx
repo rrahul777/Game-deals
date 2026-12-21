@@ -24,6 +24,7 @@ import { sendAdminTestEmail } from '../../../services/admin.service.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { AdminNotificationBadge } from './admin-notification-badge.view.jsx';
 
 /**
  * Renders the beginner-friendly Overview Dashboard & Bar Diagrams on `/admin`.
@@ -44,6 +45,8 @@ export function AdminOverviewTab({
   orders = [],
   freeGames = [],
   emailConfig = null,
+  unreadOrdersCount = 0,
+  orderBadgePulse = false,
   onEmailConfigUpdate,
   onSelectTab,
 }) {
@@ -118,7 +121,6 @@ export function AdminOverviewTab({
       Delivered: 0,
       Cancelled: 0,
     };
-    let totalSpinWins = 0;
     let totalFreeGamesClaimed = 0;
 
     for (const o of orders) {
@@ -130,11 +132,6 @@ export function AdminOverviewTab({
       else if (st.includes('pending')) counts.Pending += 1;
       else counts.Confirmed += 1;
 
-      const spinItems =
-        Array.isArray(o.spinPrizes) && o.spinPrizes.length > 0
-          ? o.spinPrizes
-          : (o.items || []).filter((i) => i?.isFreeGift || i?.wonFromSpin);
-      totalSpinWins += spinItems.length;
       totalFreeGamesClaimed += Array.isArray(o.freeGames) ? o.freeGames.length : 0;
     }
 
@@ -145,11 +142,10 @@ export function AdminOverviewTab({
       { label: 'Dispatched', value: counts.Dispatched, colorClass: 'bg-sky-400' },
       { label: 'Delivered', value: counts.Delivered, colorClass: 'bg-success' },
       { label: 'Cancelled', value: counts.Cancelled, colorClass: 'bg-danger' },
-      { label: 'Spin Prizes Won', value: totalSpinWins, colorClass: 'bg-accent' },
       { label: 'Free Games Claimed', value: totalFreeGamesClaimed, colorClass: 'bg-emerald-400' },
     ];
     const maxVal = Math.max(1, ...list.map((item) => item.value));
-    return { list, maxVal, totalSpinWins, totalFreeGamesClaimed };
+    return { list, maxVal, totalFreeGamesClaimed };
   }, [orders]);
 
   // Bar Diagram 3: Free Games Tiers Breakdown
@@ -171,8 +167,13 @@ export function AdminOverviewTab({
   const quickActions = [
     {
       id: 'orders',
-      title: 'Inspect Orders & Spin Wins',
-      desc: `${orders.length} orders · ${orderBars.totalSpinWins} spin prizes`,
+      title: 'Inspect Orders & Free Games',
+      desc:
+        unreadOrdersCount > 0
+          ? `${unreadOrdersCount} unread · ${orders.length} total orders`
+          : `${orders.length} orders · ${orderBars.totalFreeGamesClaimed} free games`,
+      badgeCount: unreadOrdersCount,
+      pulse: orderBadgePulse,
       Icon: ShoppingBag,
       tone: 'border-primary/40 hover:border-primary',
     },
@@ -180,6 +181,8 @@ export function AdminOverviewTab({
       id: 'products',
       title: 'Add Product (3-Step Upload)',
       desc: `${products.length} items across folders`,
+      badgeCount: 0,
+      pulse: false,
       Icon: Package,
       tone: 'border-signal/40 hover:border-signal',
     },
@@ -187,6 +190,8 @@ export function AdminOverviewTab({
       id: 'brands',
       title: 'Manage Brand Folders',
       desc: `${brands.length} stored hardware brands`,
+      badgeCount: 0,
+      pulse: false,
       Icon: Tag,
       tone: 'border-accent/40 hover:border-accent',
     },
@@ -194,6 +199,8 @@ export function AdminOverviewTab({
       id: 'games',
       title: 'Free Digital Games Vault',
       desc: `${freeGames.length} games across 3 tiers`,
+      badgeCount: 0,
+      pulse: false,
       Icon: Gamepad2,
       tone: 'border-success/40 hover:border-success',
     },
@@ -206,7 +213,7 @@ export function AdminOverviewTab({
         data-admin-tour="admin-quick-actions"
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {quickActions.map(({ id, title, desc, Icon, tone }) => (
+        {quickActions.map(({ id, title, desc, badgeCount, pulse, Icon, tone }) => (
           <button
             key={id}
             type="button"
@@ -224,7 +231,17 @@ export function AdminOverviewTab({
                 <p className="truncate text-xs text-text-muted">{desc}</p>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+            <div className="flex shrink-0 items-center gap-2">
+              {badgeCount > 0 && (
+                <AdminNotificationBadge
+                  count={badgeCount}
+                  pulse={pulse}
+                  testId={`admin-overview-badge-${id}`}
+                  ariaLabel={`${title}: ${badgeCount} unread`}
+                />
+              )}
+              <ArrowRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+            </div>
           </button>
         ))}
       </div>
@@ -310,7 +327,7 @@ export function AdminOverviewTab({
                 Orders &amp; Game Rewards (Bar Diagram)
               </h2>
               <p className="text-xs text-text-muted">
-                Live breakdown of order stages, free games, and Spin Game items achieved
+                Live breakdown of order stages and Free Digital Games claimed
               </p>
             </div>
             {stats && (
@@ -393,7 +410,7 @@ export function AdminOverviewTab({
               <p className="text-xs text-text-muted">
                 Every time a customer completes checkout, you automatically receive a clean order
                 receipt with the GAME DEALS controller logo, customer phone/address, paid items,
-                and Spin or Free Game prize status (YES/NO).
+                and Free Digital Game claim status (YES/NO).
               </p>
             </div>
 

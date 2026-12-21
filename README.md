@@ -23,7 +23,7 @@
     - Embeds the **GAME DEALS** gaming controller logo inline via CID (`frontend/public/brand/gamedeals-logo.png`).
     - Features a prominent green **`Payment Done (Paid)`** banner, grand total in NPR, payment method, and a simple **3-step "What to Do Next"** owner checklist.
     - Includes **one-tap `Call Customer (+977 ...)`** and **`Email Customer`** action buttons alongside full shipping address, district, delivery zone, and customer notes.
-    - Displays an explicit **Spin & Win Prize + Free Digital Game Verdict (`YES` / `NO`)** with packing reminders and `PACK FREE PRIZE` / `SEND GAME KEY` item tags—without exposing raw developer IDs or technical jargon.
+    - Displays an explicit **Free Digital Game Claim Verdict (`YES` / `NO`)** with key delivery reminders and `SEND GAME KEY` item tags—without exposing raw developer IDs or technical jargon.
   - **Admin Dashboard Email Panel (`/admin` -> Overview):** The **Owner Order Email Alerts** card lets any store owner check which inbox receives orders, confirm email service readiness, and send a 1-click **Sample Order Email** preview without affecting real inventory or orders.
 
 - **Smooth Scroll Choreography & GPU-Optimized Rendering (GSAP + Lenis):**
@@ -37,7 +37,7 @@
 - **Interactive Storefront Experience:**
   - **Signature Plasma + Ember Theme (Dark default / Light):** Pre-paint anti-flash bootstrap and single-frame theme switching.
   - **Nepal E-Commerce Pricing & 77-District Checkout:** Pricing formatted in `NPR`, NTC/Ncell mobile validation, promo coupons (`HEX10`, `GG500`), Inside vs. Outside Kathmandu Valley rules, and prefilled WhatsApp checkout links.
-  - **Spend & Unlock Free Digital Games + Spin-the-Board Wheel:** 3 NPR tiers across 16 digital titles (`5,000+`, `15,000+`, `30,000+`), 5-step guided tour, `SPIN3FREE` trial spins, post-order paid spin passes, and confetti feedback.
+  - **Spend & Unlock Free Digital Games:** 3 NPR tiers across 22 digital titles (`2,500+`, `5,000+`, `10,000+`), 5-step guided tour, instant Hollow Knight test preview, and confetti feedback.
   - **Interactive Browser Test Gear & Product Comparison:** 104-key ANSI Keyboard tester, pointer-trail Mouse + rolling Hz tester, Gamepad API Controller tester, Stereo Audio speaker tester, and 2–3 product side-by-side spec comparison.
 
 ---
@@ -71,7 +71,7 @@ GAME_DEALS/
 │   ├── public/images/          # Real multi-angle hardware photos, game covers, hero cutout
 │   └── src/
 │       ├── constants/          # Store metadata, delivery/payment options, routes, ANSI 104-key map
-│       ├── data/               # Static seed JSON (products, categories, brands, 77 districts, games, spin)
+│       ├── data/               # Static seed JSON (products, categories, brands, 77 districts, free games)
 │       ├── models/             # Pure business rules & JSDoc typedefs (zero React/fetch/localStorage)
 │       ├── services/           # Axios API client, catalog caching, cross-tab sync, localStorage fallback
 │       ├── utils/              # NPR formatter, Nepal phone check, WhatsApp builder, cookies, WAAPI effects
@@ -162,8 +162,8 @@ npm run dev
 | `npm run backend:dev` | Launches `backend/` Nodemon dev server (`http://localhost:5000`) |
 | `npm run backend` | Starts `backend/` in standard Node mode (`node src/index.js`) |
 | `npm run backend:seed` | Seeds MongoDB Atlas collections + admin account |
-| `npm run backend:test` | Runs backend `node --test` suite (`22` tests passing) |
-| `npm test` | Runs frontend Vitest + RTL suite (`28` test files, `104` tests passing) |
+| `npm run backend:test` | Runs backend `node --test` suite (`25` tests passing) |
+| `npm test` | Runs frontend Vitest + RTL suite (`25` test files, `100` tests passing) |
 | `npm run lint` | Runs ESLint across both `frontend/` and `backend/` |
 | `npm run build` | Builds optimized production bundle in `frontend/dist/` |
 | `npm run preview` | Serves the compiled `frontend/dist/` bundle locally |

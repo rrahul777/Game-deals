@@ -65,7 +65,7 @@ function normalizeLeanProduct(product) {
 }
 
 /**
- * Aggregates unique customer records with order totals, spin prizes, and free games from order records.
+ * Aggregates unique customer records with order totals and free games from order records.
  * @param {Array<Record<string, any>>} orders - Lean or JSON order records.
  * @returns {Array<Record<string, any>>} Deduplicated customer summaries.
  */
@@ -76,11 +76,8 @@ function buildAdminCustomersList(orders) {
     const key = String(order.email || order.phone || order.orderNumber || '').toLowerCase();
     const existing = customerMap.get(key);
     const orderTotal = Math.max(0, Number(order.pricing?.total) || 0);
-    const orderSpinPrizes =
-      Array.isArray(order.spinPrizes) && order.spinPrizes.length > 0
-        ? order.spinPrizes
-        : (order.items || []).filter((item) => item?.isFreeGift || item?.wonFromSpin);
     const orderFreeGamesCount = Array.isArray(order.freeGames) ? order.freeGames.length : 0;
+    const isUnread = order.adminViewed !== true;
 
     if (!existing) {
       customerMap.set(key, {
@@ -92,20 +89,18 @@ function buildAdminCustomersList(orders) {
         district: order.address?.district || '',
         street: order.address?.street || '',
         orderCount: 1,
+        unreadOrderCount: isUnread ? 1 : 0,
         totalSpent: orderTotal,
-        spinPrizesCount: orderSpinPrizes.length,
         freeGamesCount: orderFreeGamesCount,
-        spinPrizes: orderSpinPrizes,
         lastOrderAt: order.createdAt,
         latestOrderNumber: order.orderNumber,
         latestStatus: order.status,
       });
     } else {
       existing.orderCount += 1;
+      existing.unreadOrderCount += isUnread ? 1 : 0;
       existing.totalSpent += orderTotal;
-      existing.spinPrizesCount += orderSpinPrizes.length;
       existing.freeGamesCount += orderFreeGamesCount;
-      existing.spinPrizes = [...existing.spinPrizes, ...orderSpinPrizes];
     }
   }
 
@@ -1076,6 +1071,54 @@ adminRouter.get('/orders/:orderNumber', async (req, res, next) => {
   }
 });
 
+adminRouter.patch('/orders/mark-viewed', async (req, res, next) => {
+  try {
+    const rawNumbers = Array.isArray(req.body?.orderNumbers) ? req.body.orderNumbers : [];
+    const orderNumbers = [...new Set(rawNumbers.map((num) => String(num || '').trim()).filter(Boolean))];
+    if (orderNumbers.length === 0) {
+      res.status(400).json({ error: 'At least one orderNumber is required.' });
+      return;
+    }
+
+    const viewedAt = new Date().toISOString();
+    const result = await OrderModel.updateMany(
+      { orderNumber: { $in: orderNumbers }, adminViewed: { $ne: true } },
+      { $set: { adminViewed: true, adminViewedAt: viewedAt } }
+    );
+    invalidateAdminBootstrapCache();
+
+    res.json({
+      ok: true,
+      orderNumbers,
+      modifiedCount: Number(result?.modifiedCount) || 0,
+      viewedAt,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.patch('/orders/:orderNumber/viewed', async (req, res, next) => {
+  try {
+    const order = await OrderModel.findOne({ orderNumber: req.params.orderNumber });
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+
+    if (order.adminViewed !== true) {
+      order.adminViewed = true;
+      order.adminViewedAt = new Date().toISOString();
+      await order.save();
+    }
+    invalidateAdminBootstrapCache();
+
+    res.json({ ok: true, order: order.toJSON() });
+  } catch (err) {
+    next(err);
+  }
+});
+
 adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
   try {
     const order = await OrderModel.findOne({ orderNumber: req.params.orderNumber });
@@ -1093,8 +1136,13 @@ adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
     if (req.body?.paymentNote !== undefined && order.payment) {
       order.payment.note = String(req.body.paymentNote).trim();
     }
+    if (order.adminViewed !== true) {
+      order.adminViewed = true;
+      order.adminViewedAt = new Date().toISOString();
+    }
 
     await order.save();
+    invalidateAdminBootstrapCache();
     res.json({ order: order.toJSON() });
   } catch (err) {
     next(err);
@@ -1174,11 +1222,12 @@ adminRouter.post('/orders/:orderNumber/resend-email', async (req, res, next) => 
       error: emailResult.error || '',
     };
     await order.save();
+    invalidateAdminBootstrapCache();
 
     if (emailResult.status === 'skipped') {
       res.status(400).json({
         ok: false,
-        error: 'SMTP credentials are not configured yet in backend/.env.',
+        error: emailResult.error || 'SMTP credentials are not configured yet in backend/.env.',
         order: order.toJSON(),
         emailResult,
       });

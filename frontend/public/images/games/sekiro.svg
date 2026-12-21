@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Sekiro: Shadows Die Twice cover art">
+  <defs>
+    <linearGradient id="bg-sekiro" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#290D0E" />
+      <stop offset="100%" stop-color="#0A0A0E" />
+    </linearGradient>
+    <radialGradient id="glow-sekiro" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.48" />
+      <stop offset="65%" stop-color="#F59E0B" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#0A0A0E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent-sekiro" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EF4444" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="scrim-sekiro" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07090E" stop-opacity="0" />
+      <stop offset="55%" stop-color="#07090E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#07090E" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#bg-sekiro)" />
+  <rect width="400" height="300" fill="url(#glow-sekiro)" />
+
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400" />
+    <path d="M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300" />
+  </g>
+
+  <circle cx="200" cy="116" r="56" fill="#EF4444" opacity="0.22" stroke="#EF4444" stroke-width="2" />
+  <path d="M128 164 L272 64" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round" />
+  <path d="M272 64 L250 68 L264 82 Z" fill="#F8FAFC" />
+  <path d="M138 72 L262 158" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" />
+  <circle cx="200" cy="116" r="18" fill="#0B0D12" stroke="#EF4444" stroke-width="2.5" />
+  <circle cx="200" cy="116" r="6" fill="#F59E0B" />
+
+  <rect width="400" height="300" fill="url(#scrim-sekiro)" />
+  <rect x="0" y="0" width="400" height="4" fill="url(#accent-sekiro)" />
+  <rect x="18" y="18" width="94" height="22" rx="11" fill="#0B0D12" fill-opacity="0.78" stroke="#EF4444" stroke-opacity="0.65" stroke-width="1" />
+  <text x="65" y="33" text-anchor="middle" fill="#F2F4F8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">TIER 2 · AA PICK</text>
+
+  <text x="20" y="254" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.4">Sekiro: Shadows Die Twice</text>
+  <text x="20" y="281" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1">ACTION ADVENTURE</text>
+</svg>

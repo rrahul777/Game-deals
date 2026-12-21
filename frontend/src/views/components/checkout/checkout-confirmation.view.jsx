@@ -5,12 +5,11 @@
  * @usedBy CheckoutPage.
  */
 
-import { Gamepad2, Sparkles, Ticket } from 'lucide-react';
+import { Gamepad2, Gift } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DELIVERY_ZONES } from '../../../constants/delivery-rules.constant.js';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
-import { useSpinGameController } from '../../../controllers/spin-game.controller.js';
 import { launchHexConfetti } from '../../../utils/hex-confetti.util.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
@@ -25,10 +24,7 @@ import { GameDealsLogo } from '../common/gamedeals-logo.view.jsx';
 export function CheckoutConfirmation({ order, onStartNewOrder }) {
   const isOutside = order.deliveryZone === DELIVERY_ZONES.OUTSIDE_VALLEY;
   const badgeRef = useRef(null);
-  const activeOrderSpinReward = useSpinGameController((s) => s.activeOrderSpinReward);
-  const openSpinBoard = useSpinGameController((s) => s.openSpinBoard);
-  const orderSpinCoupon =
-    activeOrderSpinReward?.orderNumber === order.orderNumber ? activeOrderSpinReward : null;
+  const freeGamesList = Array.isArray(order.freeGames) ? order.freeGames : [];
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -135,19 +131,12 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
               <span className="text-text-muted">
                 {item.name} ({item.variantLabel}) × {item.quantity}
               </span>
-              <span
-                className={`font-mono ${
-                  item.wonFromSpin || item.isFreeGift ? 'font-bold text-success-text' : 'text-text'
-                }`}
-              >
-                {item.wonFromSpin || item.isFreeGift
-                  ? 'FREE'
-                  : formatPrice(item.price * item.quantity)}
+              <span className="font-mono text-text">
+                {formatPrice(item.price * item.quantity)}
               </span>
             </div>
           ))}
-          {Array.isArray(order.freeGames) &&
-            order.freeGames.map((game) => (
+          {freeGamesList.map((game) => (
               <div key={game.id} className="flex items-center justify-between gap-2">
                 <span className="inline-flex flex-wrap items-center gap-2 text-text">
                   <Badge tone="success" className="text-[10px] font-bold">
@@ -171,30 +160,25 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
           </div>
         </div>
 
-        {orderSpinCoupon && (
-          <div className="rounded-card border border-signal/50 bg-signal/10 p-4 space-y-3">
+        {freeGamesList.length > 0 && (
+          <div className="rounded-card border border-success/50 bg-success/10 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Ticket className="h-4 w-4 text-signal-text" aria-hidden="true" />
+                <Gift className="h-4 w-4 text-success-text" aria-hidden="true" />
                 <span className="font-heading text-sm font-bold text-text">
-                  Post-Order Spin Game Unlocked!
+                  Free Digital Games Included!
                 </span>
               </div>
-              <Badge tone="signal">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {orderSpinCoupon.spinsGranted} Spin{orderSpinCoupon.spinsGranted > 1 ? 's' : ''}{' '}
-                Ready
+              <Badge tone="success">
+                <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                {freeGamesList.length} Free Game{freeGamesList.length > 1 ? 's' : ''} at NPR 0
               </Badge>
             </div>
             <p className="text-xs text-text-muted">
-              Coupon <strong className="font-mono text-text">{orderSpinCoupon.code}</strong> is now
-              active for this order. Spin the prize board to win free gaming gear!
+              Your unlocked digital game {freeGamesList.length > 1 ? 'keys are' : 'key is'} attached
+              to this order at NPR 0 — our store team will send{' '}
+              {freeGamesList.length > 1 ? 'them' : 'it'} directly to your email/phone.
             </p>
-            <Button variant="signal" size="sm" onClick={openSpinBoard}>
-              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-              Play Spin-the-Board Game ({orderSpinCoupon.spinsGranted} Spin
-              {orderSpinCoupon.spinsGranted > 1 ? 's' : ''})
-            </Button>
           </div>
         )}
 

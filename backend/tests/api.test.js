@@ -14,7 +14,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
+import { buildSmtpConfig, env, getLiveSmtpConfig, parseClientOrigins } from '../src/config/env.js';
 import { requireAdmin, requireAuth } from '../src/middleware/auth.middleware.js';
 import {
   applyHttpHardening,
@@ -1020,7 +1020,7 @@ test('GET /api/admin/bootstrap returns single-pass lean dashboard payload, norma
           phone: '9800000001',
           status: 'Confirmed',
           address: { recipientName: 'Buyer' },
-          items: [{ name: 'Mousepad', wonFromSpin: true }],
+          items: [{ name: 'Mousepad', price: 1500, quantity: 1 }],
           freeGames: [{ id: 'g1', title: 'Hollow Knight' }],
           pricing: { total: 4500 },
           createdAt: '2026-12-15T00:00:00Z',
@@ -1045,7 +1045,7 @@ test('GET /api/admin/bootstrap returns single-pass lean dashboard payload, norma
       assert.equal(data.stats.totalProducts, 1);
       assert.equal(data.stats.totalRevenue, 4500);
       assert.equal(data.customers.length, 1);
-      assert.equal(data.customers[0].spinPrizesCount, 1);
+      assert.equal(data.customers[0].freeGamesCount, 1);
       assert.deepEqual(data.products[0].specs, { Switch: 'Linear' });
       assert.equal(productFindCalls, 1);
 
@@ -1081,8 +1081,8 @@ test('GET /api/admin/bootstrap returns single-pass lean dashboard payload, norma
   }
 });
 
-test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer details, and explicit prize win/loss verdict', () => {
-  const winningOrder = {
+test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer details, and explicit free games YES/NO verdict', () => {
+  const rewardOrder = {
     orderNumber: 'GD-2026-7777',
     userId: null,
     createdAt: '2026-12-16T10:00:00Z',
@@ -1116,24 +1116,6 @@ test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer de
         quantity: 1,
         price: 10500,
       },
-      {
-        key: 'gift-1',
-        productId: 'prize-cable',
-        name: 'Coiled Aviator Cable',
-        variantLabel: 'GD-PRIZE-4411',
-        quantity: 1,
-        price: 0,
-        wonFromSpin: true,
-        claimCode: 'GD-PRIZE-4411',
-      },
-    ],
-    spinPrizes: [
-      {
-        id: 'sp-1',
-        title: 'Coiled Aviator Cable',
-        valueNpr: 1200,
-        claimCode: 'GD-PRIZE-4411',
-      },
     ],
     freeGames: [
       {
@@ -1141,8 +1123,8 @@ test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer de
         title: 'Hollow Knight',
         platform: 'Steam PC Key',
         genre: 'Metroidvania',
-        tier: 2,
-        regularPrice: 1450,
+        tier: 1,
+        regularPrice: 550,
       },
     ],
     pricing: {
@@ -1154,22 +1136,21 @@ test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer de
     },
   };
 
-  const winSummary = extractOrderPrizeSummary(winningOrder);
-  assert.equal(winSummary.hasWonSpinPrize, true);
-  assert.equal(winSummary.spinPrizes.length, 1);
+  const winSummary = extractOrderPrizeSummary(rewardOrder);
   assert.equal(winSummary.hasFreeGames, true);
-  assert.equal(winSummary.postOrderSpinUnlock.spins, 3);
+  assert.equal(winSummary.freeGames.length, 1);
+  assert.equal(winSummary.freeGamesValueNpr, 550);
 
   const winContent = buildOrderNotificationContent({
-    ...winningOrder,
+    ...rewardOrder,
     paymentMethod: 'eSewa Digital Wallet',
     payment: { method: 'esewa', status: 'paid', transactionRef: 'PAID-GD-2026-7777' },
   });
-  assert.ok(winContent.subject.includes('GD-2026-7777'));
-  assert.ok(winContent.subject.includes('Payment Done (Paid)'));
-  assert.ok(winContent.subject.includes('WON 1 SPIN PRIZE'));
+  assert.equal(winContent.subject, 'Order GD-2026-7777 — Sita Gurung');
   assert.ok(winContent.attachments.some((att) => att.cid === BRAND_LOGO_CID));
+  assert.ok(winContent.attachments.some((att) => att.filename === 'gamedeals-email-logo.png'));
   assert.ok(winContent.html.includes(`cid:${BRAND_LOGO_CID}`));
+  assert.ok(winContent.html.includes('width="84" height="53"'));
   assert.ok(winContent.html.includes('Payment Done (Paid)'));
   assert.ok(winContent.html.includes('What to Do Next'));
   assert.ok(winContent.html.includes('href="tel:+9779841001122"'));
@@ -1177,12 +1158,13 @@ test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer de
   assert.ok(winContent.html.includes('gamer@example.com'));
   assert.ok(winContent.html.includes('+977 9841001122'));
   assert.ok(winContent.html.includes('Pokhara, Kaski'));
-  assert.ok(winContent.html.includes('YES — Customer WON 1 Spin Prize(s)'));
-  assert.ok(winContent.html.includes('GD-PRIZE-4411'));
+  assert.ok(winContent.html.includes('YES — 1 Free Digital Game(s) Claimed'));
+  assert.ok(winContent.html.includes('SEND GAME KEY'));
   assert.ok(winContent.html.includes('Hollow Knight'));
   assert.ok(winContent.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.equal(winContent.html.includes('<script>alert(1)</script>'), false);
   assert.equal(winContent.html.includes('ID: prod-1'), false);
+  assert.equal(winContent.html.includes('Spin &amp; Win'), false);
 
   const noPrizeOrder = {
     orderNumber: 'GD-2026-7778',
@@ -1192,12 +1174,10 @@ test('Nodemailer buildOrderNotificationContent embeds CID logo, full customer de
     address: { recipientName: 'Ram Thapa', street: 'Patan', city: 'Lalitpur', district: 'Lalitpur' },
     items: [{ key: 'm1', name: 'Mousepad', quantity: 1, price: 1500 }],
     freeGames: [],
-    spinPrizes: [],
     pricing: { subtotal: 1500, discount: 0, deliveryFee: 100, total: 1600, advanceRequired: 0 },
   };
   const noPrizeContent = buildOrderNotificationContent(noPrizeOrder);
-  assert.ok(noPrizeContent.subject.includes('No Prize Won'));
-  assert.ok(noPrizeContent.html.includes('NO — Customer has NOT won any Spin &amp; Win prize'));
+  assert.equal(noPrizeContent.subject, 'Order GD-2026-7778 — Ram Thapa');
   assert.ok(noPrizeContent.html.includes('NO — No Free Digital Games claimed on this order'));
 });
 
@@ -1292,7 +1272,7 @@ test('sendOrderNotificationEmail skips when SMTP unconfigured, sends via injecte
   assert.equal(JSON.stringify(summary).includes('super-secret-password'), false);
 });
 
-test('Admin email status/test endpoints & post-order spin-prize sync enforce security tokens cleanly', async () => {
+test('Admin email status, test sample email, and order resend-email endpoints work securely', async () => {
   const prevReadyState = mongoose.connection.readyState;
   const origUserFindOne = UserModel.findOne;
   const origOrderFindOne = OrderModel.findOne;
@@ -1315,8 +1295,7 @@ test('Admin email status/test endpoints & post-order spin-prize sync enforce sec
       deliveryZone: 'inside-valley',
       address: { recipientName: 'Ramesh', street: 'Thamel', city: 'Kathmandu', district: 'Kathmandu' },
       items: [{ key: 'i1', name: 'Keyboard', quantity: 1, price: 6500 }],
-      spinPrizes: [],
-      freeGames: [],
+      freeGames: [{ id: 'game-hollow-knight', title: 'Hollow Knight', platform: 'Steam PC Key', regularPrice: 550 }],
       pricing: { subtotal: 6500, discount: 0, deliveryFee: 100, total: 6600, advanceRequired: 0 },
       async save() {
         return this;
@@ -1329,7 +1308,6 @@ test('Admin email status/test endpoints & post-order spin-prize sync enforce sec
           deliveryZone: this.deliveryZone,
           address: this.address,
           items: this.items,
-          spinPrizes: this.spinPrizes,
           freeGames: this.freeGames,
           pricing: this.pricing,
           emailNotification: this.emailNotification,
@@ -1341,11 +1319,6 @@ test('Admin email status/test endpoints & post-order spin-prize sync enforce sec
 
     const adminToken = jwt.sign(
       { id: 'usr-admin-mail', email: 'admin@gamedeals.com.np', role: 'admin', name: 'Admin' },
-      env.jwtSecret,
-      { expiresIn: '1h' }
-    );
-    const validSyncToken = jwt.sign(
-      { purpose: 'order-spin-prize-sync', orderNumber: 'GD-2026-5555' },
       env.jwtSecret,
       { expiresIn: '1h' }
     );
@@ -1373,7 +1346,7 @@ test('Admin email status/test endpoints & post-order spin-prize sync enforce sec
       });
       assert.equal(testRes.status, 400);
 
-      // 2. Simulate configured SMTP with offline mock transporter -> /email/test and spin-prize sync send cleanly
+      // 2. Simulate configured SMTP with offline mock transporter -> /email/test and /resend-email send cleanly
       const sentInIntegration = [];
       setMailerTestOverride({
         smtpConfig: {
@@ -1406,37 +1379,250 @@ test('Admin email status/test endpoints & post-order spin-prize sync enforce sec
       assert.equal(okTestRes.status, 200);
       assert.equal(sentInIntegration.length, 1);
 
-      // Post-order spin-prize sync rejects invalid token and accepts valid scoped token
-      const badTokenRes = await fetch(`${baseUrl}/api/orders/GD-2026-5555/spin-prizes`, {
+      const resendRes = await fetch(`${baseUrl}/api/admin/orders/GD-2026-5555/resend-email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncToken: 'bad-token', prize: { title: 'Mouse' } }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({}),
       });
-      assert.equal(badTokenRes.status, 401);
-
-      const goodSyncRes = await fetch(`${baseUrl}/api/orders/GD-2026-5555/spin-prizes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          syncToken: validSyncToken,
-          prize: {
-            id: 'sp-post-1',
-            title: 'Esports Grip Tape',
-            valueNpr: 600,
-            claimCode: 'GD-PRIZE-2211',
-          },
-        }),
-      });
-      assert.equal(goodSyncRes.status, 200);
-      const syncData = await goodSyncRes.json();
-      assert.equal(syncData.order.spinPrizes.length, 1);
-      assert.equal(syncData.order.spinPrizes[0].claimCode, 'GD-PRIZE-2211');
+      assert.equal(resendRes.status, 200);
+      const resendData = await resendRes.json();
+      assert.equal(resendData.ok, true);
+      assert.equal(resendData.emailResult.status, 'sent');
       assert.equal(sentInIntegration.length, 2);
-      assert.ok(sentInIntegration[1].html.includes('Esports Grip Tape'));
+      assert.ok(sentInIntegration[1].html.includes('Hollow Knight'));
     });
   } finally {
     setMailerTestOverride(null);
     UserModel.findOne = origUserFindOne;
+    OrderModel.findOne = origOrderFindOne;
+    mongoose.connection.readyState = prevReadyState;
+  }
+});
+
+test('env helpers sanitize duplicate CLIENT_ORIGIN prefixes, normalize Gmail app passwords, and return live SMTP config', () => {
+  const origins = parseClientOrigins(
+    'CLIENT_ORIGIN=http://localhost:5173, http://10.10.109.102:5173'
+  );
+  assert.deepEqual(origins, ['http://localhost:5173', 'http://10.10.109.102:5173']);
+
+  const smtp = buildSmtpConfig(
+    {
+      SMTP_HOST: 'smtp.gmail.com',
+      SMTP_PORT: '587',
+      SMTP_USER: 'owner@gmail.com',
+      SMTP_PASS: 'abcd efgh ijkl mnop',
+      OWNER_NOTIFICATION_EMAIL: 'owner@gmail.com',
+      CLIENT_ORIGIN: 'CLIENT_ORIGIN=http://10.10.109.102:5173',
+    },
+    origins
+  );
+  assert.equal(smtp.pass, 'abcdefghijklmnop');
+  assert.equal(smtp.storeBaseUrl, 'http://10.10.109.102:5173');
+  assert.deepEqual(smtp.ownerEmails, ['owner@gmail.com']);
+  assert.equal(typeof getLiveSmtpConfig().port, 'number');
+});
+
+test('GET and PUT /api/auth/cart require auth and persist user-isolated cart items', async () => {
+  const prevReadyState = mongoose.connection.readyState;
+  const origUserFindOne = UserModel.findOne;
+  const origUserFindOneAndUpdate = UserModel.findOneAndUpdate;
+
+  const userRecord = {
+    id: 'usr-cart-1',
+    email: 'shopper@example.com',
+    role: 'customer',
+    name: 'Shopper One',
+    cartItems: [],
+    cartFreeGames: [],
+    toJSON() {
+      return {
+        id: this.id,
+        email: this.email,
+        role: this.role,
+        name: this.name,
+      };
+    },
+  };
+
+  try {
+    mongoose.connection.readyState = 1;
+    UserModel.findOne = (query) => {
+      const matched = query?.id === userRecord.id ? userRecord : null;
+      return {
+        select: async () => matched,
+        then: (resolve, reject) => Promise.resolve(matched).then(resolve, reject),
+      };
+    };
+    UserModel.findOneAndUpdate = async ({ id }, update) => {
+      if (id !== userRecord.id) return null;
+      userRecord.cartItems = update.$set.cartItems;
+      userRecord.cartFreeGames = update.$set.cartFreeGames;
+      return userRecord;
+    };
+
+    const userToken = jwt.sign(
+      { id: userRecord.id, email: userRecord.email, role: userRecord.role, name: userRecord.name },
+      env.jwtSecret,
+      { expiresIn: '1h' }
+    );
+
+    await withServer(async (baseUrl) => {
+      const unauthRes = await fetch(`${baseUrl}/api/auth/cart`);
+      assert.equal(unauthRes.status, 401);
+
+      const putRes = await fetch(`${baseUrl}/api/auth/cart`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${userToken}`,
+        },
+        body: JSON.stringify({
+          items: [{ key: 'prod-1::var-1', name: 'Keyboard', quantity: 1 }],
+          freeGames: [{ id: 'game-hollow-knight', title: 'Hollow Knight' }],
+        }),
+      });
+      assert.equal(putRes.status, 200);
+
+      const getRes = await fetch(`${baseUrl}/api/auth/cart`, {
+        headers: { Authorization: `Bearer ${userToken}` },
+      });
+      assert.equal(getRes.status, 200);
+      const cartData = await getRes.json();
+      assert.equal(cartData.items.length, 1);
+      assert.equal(cartData.items[0].name, 'Keyboard');
+      assert.equal(cartData.freeGames.length, 1);
+    });
+  } finally {
+    UserModel.findOne = origUserFindOne;
+    UserModel.findOneAndUpdate = origUserFindOneAndUpdate;
+    mongoose.connection.readyState = prevReadyState;
+  }
+});
+
+test('PATCH /api/admin/orders/mark-viewed and /:orderNumber/viewed persist viewed status and invalidate bootstrap cache', async () => {
+  const prevReadyState = mongoose.connection.readyState;
+  const origUserFindOne = UserModel.findOne;
+  const origOrderUpdateMany = OrderModel.updateMany;
+  const origOrderFindOne = OrderModel.findOne;
+
+  const adminUser = {
+    id: 'usr-admin-viewed',
+    email: 'admin-viewed@gamedeals.com.np',
+    role: 'admin',
+    name: 'Admin Viewer',
+    toJSON() {
+      return {
+        id: this.id,
+        email: this.email,
+        role: this.role,
+        name: this.name,
+      };
+    },
+  };
+
+  const ordersStore = [
+    {
+      orderNumber: 'GD-2026-9001',
+      adminViewed: false,
+      adminViewedAt: null,
+      save: async function save() {
+        return this;
+      },
+      toJSON: function toJSON() {
+        return {
+          orderNumber: this.orderNumber,
+          adminViewed: this.adminViewed,
+          adminViewedAt: this.adminViewedAt,
+        };
+      },
+    },
+    {
+      orderNumber: 'GD-2026-9002',
+      adminViewed: false,
+      adminViewedAt: null,
+      save: async function save() {
+        return this;
+      },
+      toJSON: function toJSON() {
+        return {
+          orderNumber: this.orderNumber,
+          adminViewed: this.adminViewed,
+          adminViewedAt: this.adminViewedAt,
+        };
+      },
+    },
+  ];
+
+  try {
+    mongoose.connection.readyState = 1;
+    UserModel.findOne = (query) => {
+      const matched = query?.id === adminUser.id ? adminUser : null;
+      return {
+        select: async () => matched,
+        then: (resolve, reject) => Promise.resolve(matched).then(resolve, reject),
+      };
+    };
+
+    OrderModel.updateMany = async (filter, update) => {
+      const targetNums = filter?.orderNumber?.$in || [];
+      let modifiedCount = 0;
+      for (const order of ordersStore) {
+        if (targetNums.includes(order.orderNumber) && order.adminViewed !== true) {
+          order.adminViewed = update.$set.adminViewed;
+          order.adminViewedAt = update.$set.adminViewedAt;
+          modifiedCount += 1;
+        }
+      }
+      return { modifiedCount };
+    };
+
+    OrderModel.findOne = async ({ orderNumber }) =>
+      ordersStore.find((o) => o.orderNumber === orderNumber) || null;
+
+    const adminToken = jwt.sign(adminUser, env.jwtSecret, { expiresIn: '1h' });
+
+    await withServer(async (baseUrl) => {
+      const emptyRes = await fetch(`${baseUrl}/api/admin/orders/mark-viewed`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ orderNumbers: [] }),
+      });
+      assert.equal(emptyRes.status, 400);
+
+      const batchRes = await fetch(`${baseUrl}/api/admin/orders/mark-viewed`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ orderNumbers: ['GD-2026-9001'] }),
+      });
+      assert.equal(batchRes.status, 200);
+      const batchData = await batchRes.json();
+      assert.equal(batchData.ok, true);
+      assert.equal(batchData.modifiedCount, 1);
+      assert.equal(ordersStore[0].adminViewed, true);
+      assert.equal(ordersStore[1].adminViewed, false);
+
+      const singleRes = await fetch(`${baseUrl}/api/admin/orders/GD-2026-9002/viewed`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      assert.equal(singleRes.status, 200);
+      const singleData = await singleRes.json();
+      assert.equal(singleData.ok, true);
+      assert.equal(singleData.order.adminViewed, true);
+      assert.equal(ordersStore[1].adminViewed, true);
+    });
+  } finally {
+    UserModel.findOne = origUserFindOne;
+    OrderModel.updateMany = origOrderUpdateMany;
     OrderModel.findOne = origOrderFindOne;
     mongoose.connection.readyState = prevReadyState;
   }

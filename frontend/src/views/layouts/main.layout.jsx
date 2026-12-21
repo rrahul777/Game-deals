@@ -20,11 +20,9 @@ import { MobileTabBar } from '../components/layout/mobile-tab-bar.view.jsx';
 import { SearchModal } from '../components/layout/search-modal.view.jsx';
 import { SiteFooter } from '../components/layout/site-footer.view.jsx';
 import { SiteHeader } from '../components/layout/site-header.view.jsx';
-import { CouponCelebrationModal } from '../components/promo/coupon-celebration-modal.view.jsx';
 import { FreeGameModal } from '../components/promo/free-game-modal.view.jsx';
 import { FullScreenConfettiEffect } from '../components/promo/fullscreen-confetti-effect.view.jsx';
 import { LineupIntroModal } from '../components/promo/lineup-intro-modal.view.jsx';
-import { SpinBoardModal } from '../components/promo/spin-board-modal.view.jsx';
 
 /**
  * Renders the shared storefront shell and scrolls to top on route navigation.
@@ -73,8 +71,6 @@ export function MainLayout() {
       <CartDrawer />
       <LineupIntroModal />
       <FreeGameModal />
-      <SpinBoardModal />
-      <CouponCelebrationModal />
       <FullScreenConfettiEffect />
       <SearchModal />
       <ToastBanner />

@@ -52,7 +52,6 @@ const orderSchema = new mongoose.Schema(
     couponCode: { type: String, default: null },
     items: { type: [mongoose.Schema.Types.Mixed], default: [] },
     freeGames: { type: [mongoose.Schema.Types.Mixed], default: [] },
-    spinPrizes: { type: [mongoose.Schema.Types.Mixed], default: [] },
     pricing: {
       subtotal: { type: Number, required: true, default: 0 },
       discount: { type: Number, default: 0 },
@@ -71,6 +70,8 @@ const orderSchema = new mongoose.Schema(
       sentAt: { type: String, default: null },
       error: { type: String, default: '' },
     },
+    adminViewed: { type: Boolean, default: false, index: true },
+    adminViewedAt: { type: String, default: null },
   },
   {
     timestamps: true,

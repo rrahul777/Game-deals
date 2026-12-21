@@ -185,3 +185,38 @@ authRouter.post('/login', requireDatabase, async (req, res, next) => {
 authRouter.get('/me', requireDatabase, requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
+
+authRouter.get('/cart', requireDatabase, requireAuth, async (req, res, next) => {
+  try {
+    const userDoc = await UserModel.findOne({ id: req.user.id }).select('cartItems cartFreeGames');
+    res.json({
+      items: Array.isArray(userDoc?.cartItems) ? userDoc.cartItems : [],
+      freeGames: Array.isArray(userDoc?.cartFreeGames) ? userDoc.cartFreeGames : [],
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.put('/cart', requireDatabase, requireAuth, async (req, res, next) => {
+  try {
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    const rawFreeGames = Array.isArray(req.body?.freeGames) ? req.body.freeGames : [];
+    const cartItems = rawItems.slice(0, 50);
+    const cartFreeGames = rawFreeGames.slice(0, 20);
+
+    await UserModel.findOneAndUpdate(
+      { id: req.user.id },
+      { $set: { cartItems, cartFreeGames } },
+      { new: true }
+    );
+
+    res.json({
+      ok: true,
+      items: cartItems,
+      freeGames: cartFreeGames,
+    });
+  } catch (err) {
+    next(err);
+  }
+});

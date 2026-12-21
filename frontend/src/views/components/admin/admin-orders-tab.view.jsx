@@ -15,11 +15,10 @@ import {
   Phone,
   Search,
   Send,
-  Trophy,
   User,
   Users,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useToastController } from '../../../controllers/toast.controller.js';
 import {
   resendAdminOrderEmail,
@@ -28,6 +27,7 @@ import {
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { AdminNotificationBadge } from './admin-notification-badge.view.jsx';
 
 const ORDER_STATUS_OPTIONS = [
   'Confirmed (Payment Done)',
@@ -57,31 +57,10 @@ const PAYMENT_STATUS_BADGES = {
   refunded: { label: 'Refunded', tone: 'neutral' },
 };
 
-/**
- * Extracts all won Spin & Win Game prizes associated with an order (both explicit `spinPrizes` and free-gift items).
- * @param {object} order - Order record.
- * @returns {Array<{ id: string, title: string, valueNpr: number, claimCode: string }>} Normalized won prizes list.
- */
-function extractOrderSpinPrizes(order) {
-  if (!order) return [];
-  const explicit = Array.isArray(order.spinPrizes) ? order.spinPrizes : [];
-  if (explicit.length > 0) {
-    return explicit.map((p, idx) => ({
-      id: p.id || `spin-${idx}`,
-      title: p.title || p.name || 'Spin Prize',
-      valueNpr: Math.max(0, Number(p.valueNpr ?? p.oldPrice) || 0),
-      claimCode: p.claimCode || 'SPIN WIN',
-    }));
-  }
-
-  return (order.items || [])
-    .filter((item) => item?.isFreeGift || item?.wonFromSpin)
-    .map((item, idx) => ({
-      id: item.key || item.productId || `spin-item-${idx}`,
-      title: item.name || 'Spin Game Prize',
-      valueNpr: Math.max(0, Number(item.oldPrice) || 0),
-      claimCode: item.claimCode || item.variantLabel || 'SPIN WIN',
-    }));
+function getOrderCustomerKey(order) {
+  return String(order?.email || order?.phone || order?.orderNumber || '')
+    .trim()
+    .toLowerCase();
 }
 
 /**
@@ -89,19 +68,91 @@ function extractOrderSpinPrizes(order) {
  * @param {{
  *   orders: Array<object>,
  *   customers: Array<object>,
- *   onRefresh: () => Promise<void>
+ *   onRefresh: () => Promise<void>,
+ *   onMarkOrdersViewed?: (orderNumbers: string[]) => Promise<void> | void
  * }} props - Props.
  * @returns {JSX.Element} Orders & Customers admin tab.
  */
-export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
+export function AdminOrdersTab({
+  orders = [],
+  customers = [],
+  onRefresh,
+  onMarkOrdersViewed,
+}) {
   const [viewMode, setViewMode] = useState('orders');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCustomerEmail, setSelectedCustomerEmail] = useState('');
   const [selectedOrderNumber, setSelectedOrderNumber] = useState(orders[0]?.orderNumber || '');
+  const [localViewedOrderNumbers, setLocalViewedOrderNumbers] = useState([]);
   const [savingOrder, setSavingOrder] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
   const showToast = useToastController((s) => s.showToast);
+
+  const localViewedSet = useMemo(() => new Set(localViewedOrderNumbers), [localViewedOrderNumbers]);
+
+  const isOrderViewed = useCallback(
+    (order) => Boolean(order?.adminViewed) || localViewedSet.has(order?.orderNumber),
+    [localViewedSet]
+  );
+
+  const markOrdersAsViewed = useCallback(
+    (orderNumbers = []) => {
+      const uniqueNumbers = [
+        ...new Set(
+          (Array.isArray(orderNumbers) ? orderNumbers : [orderNumbers])
+            .map((num) => String(num || '').trim())
+            .filter(Boolean)
+        ),
+      ];
+      if (uniqueNumbers.length === 0) return;
+
+      setLocalViewedOrderNumbers((prev) => {
+        const merged = new Set(prev);
+        let changed = false;
+        for (const num of uniqueNumbers) {
+          if (!merged.has(num)) {
+            merged.add(num);
+            changed = true;
+          }
+        }
+        return changed ? [...merged] : prev;
+      });
+
+      if (typeof onMarkOrdersViewed === 'function') {
+        onMarkOrdersViewed(uniqueNumbers);
+      }
+    },
+    [onMarkOrdersViewed]
+  );
+
+  const { unreadOrdersCount, customerUnreadOrdersMap, unreadCustomersCount } = useMemo(() => {
+    const unreadMap = new Map();
+    let unreadTotal = 0;
+
+    for (const order of orders) {
+      if (!isOrderViewed(order)) {
+        unreadTotal += 1;
+        const customerKey = getOrderCustomerKey(order);
+        const list = unreadMap.get(customerKey) || [];
+        list.push(order.orderNumber);
+        unreadMap.set(customerKey, list);
+      }
+    }
+
+    const unreadCustomers = customers.filter((customer) => {
+      const key = String(customer?.key || customer?.email || customer?.phone || '')
+        .trim()
+        .toLowerCase();
+      return (unreadMap.get(key) || []).length > 0;
+    }).length;
+
+    return {
+      unreadOrdersCount: unreadTotal,
+      customerUnreadOrdersMap: unreadMap,
+      unreadCustomersCount: unreadCustomers,
+    };
+  }, [orders, customers, isOrderViewed]);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -124,7 +175,30 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
   const activeOrder =
     filteredOrders.find((o) => o.orderNumber === selectedOrderNumber) || filteredOrders[0] || null;
 
+  const handleSelectOrderCard = (order) => {
+    if (!order?.orderNumber) return;
+    setSelectedOrderNumber(order.orderNumber);
+    if (!isOrderViewed(order)) {
+      markOrdersAsViewed([order.orderNumber]);
+    }
+  };
+
   const handleInspectCustomerOrders = (customer) => {
+    const customerKey = String(customer?.key || customer?.email || customer?.phone || '')
+      .trim()
+      .toLowerCase();
+    const unreadOrderNums = customerUnreadOrdersMap.get(customerKey) || [];
+    const fallbackNums =
+      unreadOrderNums.length > 0
+        ? unreadOrderNums
+        : orders
+            .filter((o) => !isOrderViewed(o) && getOrderCustomerKey(o) === customerKey)
+            .map((o) => o.orderNumber);
+
+    if (fallbackNums.length > 0) {
+      markOrdersAsViewed(fallbackNums);
+    }
+
     setSelectedCustomerEmail(customer.email?.toLowerCase() || '');
     setSelectedOrderNumber(customer.latestOrderNumber || '');
     setViewMode('orders');
@@ -137,6 +211,7 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
         status: nextStatus,
         paymentStatus: nextPaymentStatus,
       });
+      markOrdersAsViewed([orderNumber]);
       showToast({ message: `Updated order ${orderNumber}`, type: 'success' });
       await onRefresh();
     } catch (err) {
@@ -150,6 +225,7 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
     setResendingEmail(true);
     try {
       const res = await resendAdminOrderEmail(orderNumber);
+      markOrdersAsViewed([orderNumber]);
       showToast({
         message: `Order ${orderNumber} emailed to ${res?.emailResult?.recipient || 'owner'}!`,
         type: 'success',
@@ -176,7 +252,12 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
             onClick={() => setViewMode('orders')}
           >
             <Package className="h-4 w-4" aria-hidden="true" />
-            All Orders ({orders.length})
+            <span>All Orders</span>
+            <AdminNotificationBadge
+              count={unreadOrdersCount}
+              testId="admin-orders-all-badge"
+              ariaLabel={`All Orders: ${unreadOrdersCount} unread`}
+            />
           </Button>
           <Button
             variant={viewMode === 'customers' ? 'primary' : 'secondary'}
@@ -184,7 +265,12 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
             onClick={() => setViewMode('customers')}
           >
             <Users className="h-4 w-4" aria-hidden="true" />
-            By Specific Person ({customers.length})
+            <span>By Specific Person</span>
+            <AdminNotificationBadge
+              count={unreadCustomersCount}
+              testId="admin-orders-customers-badge"
+              ariaLabel={`By Specific Person: ${unreadCustomersCount} unread customers`}
+            />
           </Button>
 
           {selectedCustomerEmail && (
@@ -235,60 +321,78 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
       {/* Customers Directory View */}
       {viewMode === 'customers' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {customers.map((customer) => (
-            <article
-              key={customer.key}
-              data-scroll-card
-              data-spotlight
-              className="dt-card dt-card-interactive dt-spotlight-surface flex flex-col justify-between gap-4 p-4"
-            >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary-text">
-                      <User className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <h4 className="truncate font-heading text-base font-bold text-text">
-                        {customer.recipientName}
-                      </h4>
-                      <p className="truncate text-xs text-text-muted">{customer.email}</p>
+          {customers.map((customer) => {
+            const customerKey = String(customer?.key || customer?.email || customer?.phone || '')
+              .trim()
+              .toLowerCase();
+            const unreadCount = (customerUnreadOrdersMap.get(customerKey) || []).length;
+            return (
+              <article
+                key={customer.key}
+                data-scroll-card
+                data-spotlight
+                onClick={(event) => {
+                  if (event.target instanceof Element && event.target.closest('button, a')) return;
+                  handleInspectCustomerOrders(customer);
+                }}
+                className={`dt-card dt-card-interactive dt-spotlight-surface flex cursor-pointer flex-col justify-between gap-4 p-4 ${
+                  unreadCount > 0 ? 'border-[#E41E3F]/50 bg-[#E41E3F]/[0.04]' : ''
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary-text">
+                        <User className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <h4 className="truncate font-heading text-base font-bold text-text">
+                          {customer.recipientName}
+                        </h4>
+                        <p className="truncate text-xs text-text-muted">{customer.email}</p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <AdminNotificationBadge
+                        count={unreadCount}
+                        testId={`admin-customer-badge-${customer.key}`}
+                        ariaLabel={`${customer.recipientName}: ${unreadCount} unread orders`}
+                      />
+                      <Badge tone="signal">{customer.orderCount} orders</Badge>
                     </div>
                   </div>
-                  <Badge tone="signal">{customer.orderCount} orders</Badge>
+
+                  <div className="space-y-1 text-xs text-text-muted">
+                    <p className="flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
+                      +977 {customer.phone}
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                      {customer.street}, {customer.city}, {customer.district}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="space-y-1 text-xs text-text-muted">
-                  <p className="flex items-center gap-1.5">
-                    <Phone className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
-                    +977 {customer.phone}
-                  </p>
-                  <p className="flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
-                    {customer.street}, {customer.city}, {customer.district}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-                <div className="space-y-0.5">
-                  <span className="block font-mono text-xs font-bold text-text">
-                    Spent: {formatPrice(customer.totalSpent)}
-                  </span>
-                  {(customer.spinPrizesCount > 0 || customer.freeGamesCount > 0) && (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-text">
-                      <Trophy className="h-3 w-3" aria-hidden="true" />
-                      {customer.spinPrizesCount || 0} Spin Win · {customer.freeGamesCount || 0} Free
-                      Games
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                  <div className="space-y-0.5">
+                    <span className="block font-mono text-xs font-bold text-text">
+                      Spent: {formatPrice(customer.totalSpent)}
                     </span>
-                  )}
+                    {customer.freeGamesCount > 0 && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-success-text">
+                        <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                        {customer.freeGamesCount} Free Game{customer.freeGamesCount > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+                  <Button size="sm" onClick={() => handleInspectCustomerOrders(customer)}>
+                    View Customer Orders
+                  </Button>
                 </div>
-                <Button size="sm" onClick={() => handleInspectCustomerOrders(customer)}>
-                  View Customer Orders
-                </Button>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       ) : (
         /* Split Orders List + Specific Order & Customer Details */
@@ -301,7 +405,7 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
             ) : (
               filteredOrders.map((order) => {
                 const isSelected = activeOrder?.orderNumber === order.orderNumber;
-                const spinWonCount = extractOrderSpinPrizes(order).length;
+                const isUnread = !isOrderViewed(order);
                 const freeGamesCount = Array.isArray(order.freeGames) ? order.freeGames.length : 0;
                 const paymentMeta =
                   PAYMENT_STATUS_BADGES[order.payment?.status] || PAYMENT_STATUS_BADGES.cod_due;
@@ -311,16 +415,28 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                     type="button"
                     data-scroll-card
                     data-spotlight
-                    onClick={() => setSelectedOrderNumber(order.orderNumber)}
+                    data-testid={`admin-order-card-${order.orderNumber}`}
+                    onClick={() => handleSelectOrderCard(order)}
                     className={`dt-card dt-spotlight-surface w-full space-y-2 p-4 text-left transition-all duration-200 ${
                       isSelected
                         ? 'border-primary bg-primary/10 shadow-sm'
-                        : 'hover:border-primary/40 hover:-translate-y-0.5'
+                        : isUnread
+                          ? 'border-[#E41E3F]/50 bg-[#E41E3F]/[0.04] hover:border-[#E41E3F] hover:-translate-y-0.5'
+                          : 'hover:border-primary/40 hover:-translate-y-0.5'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-bold text-signal-text">
+                      <span className="inline-flex items-center gap-2 font-mono text-sm font-bold text-signal-text">
                         {order.orderNumber}
+                        {isUnread && (
+                          <span
+                            data-testid={`admin-order-unread-${order.orderNumber}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#E41E3F] px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider text-white shadow-sm"
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />
+                            New
+                          </span>
+                        )}
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge tone={paymentMeta.tone}>{paymentMeta.label}</Badge>
@@ -349,20 +465,12 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                     <p className="truncate text-[11px] text-text-muted">
                       {order.email} · +977 {order.phone} · {order.address?.district}
                     </p>
-                    {(spinWonCount > 0 || freeGamesCount > 0) && (
+                    {freeGamesCount > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {spinWonCount > 0 && (
-                          <Badge tone="accent">
-                            <Trophy className="h-3 w-3" aria-hidden="true" />
-                            {spinWonCount} Spin Game Win{spinWonCount > 1 ? 's' : ''}
-                          </Badge>
-                        )}
-                        {freeGamesCount > 0 && (
-                          <Badge tone="success">
-                            <Gamepad2 className="h-3 w-3" aria-hidden="true" />
-                            {freeGamesCount} Free Game{freeGamesCount > 1 ? 's' : ''}
-                          </Badge>
-                        )}
+                        <Badge tone="success">
+                          <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                          {freeGamesCount} Free Game{freeGamesCount > 1 ? 's' : ''}
+                        </Badge>
                       </div>
                     )}
                   </button>
@@ -388,6 +496,16 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {!isOrderViewed(activeOrder) && (
+                      <button
+                        type="button"
+                        onClick={() => markOrdersAsViewed([activeOrder.orderNumber])}
+                        className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[#E41E3F]/50 bg-[#E41E3F]/15 px-3 py-1 text-xs font-bold text-[#FF4D6D] transition-colors hover:bg-[#E41E3F] hover:text-white"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                        Mark Viewed
+                      </button>
+                    )}
                     <Badge
                       tone={
                         activeOrder.emailNotification?.status === 'sent'
@@ -488,34 +606,33 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                   </div>
                 </div>
 
-                {/* Prize Win Verdict Banner */}
+                {/* Free Digital Games Verdict Banner */}
                 {(() => {
-                  const wonPrizesList = extractOrderSpinPrizes(activeOrder);
                   const freeGamesList = Array.isArray(activeOrder.freeGames)
                     ? activeOrder.freeGames
                     : [];
-                  const wonAnySpin = wonPrizesList.length > 0;
+                  const hasFreeGames = freeGamesList.length > 0;
                   return (
                     <div
                       className={`rounded-card border p-3.5 text-xs ${
-                        wonAnySpin
-                          ? 'border-accent/50 bg-accent/10'
+                        hasFreeGames
+                          ? 'border-success/50 bg-success/10'
                           : 'border-border bg-surface-2/40'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-text">
-                          <Trophy
-                            className={`h-4 w-4 ${wonAnySpin ? 'text-accent-text' : 'text-text-muted'}`}
+                          <Gamepad2
+                            className={`h-4 w-4 ${hasFreeGames ? 'text-success-text' : 'text-text-muted'}`}
                             aria-hidden="true"
                           />
-                          {wonAnySpin
-                            ? `YES — Customer Won ${wonPrizesList.length} Spin Prize${wonPrizesList.length > 1 ? 's' : ''}`
-                            : 'NO — Customer Did Not Win a Spin Prize'}
+                          {hasFreeGames
+                            ? `YES — Customer Claimed ${freeGamesList.length} Free Digital Game${freeGamesList.length > 1 ? 's' : ''}`
+                            : 'NO — Customer Did Not Claim a Free Game'}
                         </span>
-                        <Badge tone={freeGamesList.length > 0 ? 'success' : 'neutral'}>
-                          {freeGamesList.length > 0
-                            ? `${freeGamesList.length} Free Game${freeGamesList.length > 1 ? 's' : ''} Claimed`
+                        <Badge tone={hasFreeGames ? 'success' : 'neutral'}>
+                          {hasFreeGames
+                            ? `${freeGamesList.length} Free Game${freeGamesList.length > 1 ? 's' : ''} (NPR 0)`
                             : '0 Free Games'}
                         </Badge>
                       </div>
@@ -530,14 +647,19 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                             : ''}
                         </p>
                       )}
+                      {activeOrder.emailNotification?.error && (
+                        <p className="mt-1 text-[11px] font-medium text-danger-text">
+                          Email error: {activeOrder.emailNotification.error}
+                        </p>
+                      )}
                     </div>
                   );
                 })()}
 
-                {/* Ordered Products, Spin Game Won Items & Free Games */}
+                {/* Ordered Products & Free Digital Games */}
                 <div className="space-y-3">
                   <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                    Ordered Gear &amp; Game Achievements
+                    Ordered Gear &amp; Free Digital Games
                   </p>
                   <ul className="space-y-2 text-sm">
                     {activeOrder.items
@@ -558,29 +680,6 @@ export function AdminOrdersTab({ orders = [], customers = [], onRefresh }) {
                           </span>
                         </li>
                       ))}
-
-                    {extractOrderSpinPrizes(activeOrder).map((prize) => (
-                      <li
-                        key={prize.id}
-                        className="flex items-center justify-between gap-2 rounded-control border border-accent/45 bg-accent/10 px-3 py-2"
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-2 text-xs text-text">
-                          <Trophy
-                            className="h-4 w-4 shrink-0 text-accent-text"
-                            aria-hidden="true"
-                          />
-                          <span className="min-w-0">
-                            <strong className="block truncate">{prize.title}</strong>
-                            <span className="font-mono text-[11px] text-accent-text">
-                              Won via Spin Game · {prize.claimCode}
-                            </span>
-                          </span>
-                        </span>
-                        <span className="shrink-0 font-mono text-xs font-bold text-accent-text">
-                          WON FREE
-                        </span>
-                      </li>
-                    ))}
 
                     {Array.isArray(activeOrder.freeGames) &&
                       activeOrder.freeGames.map((game) => (

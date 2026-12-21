@@ -16,15 +16,10 @@ import {
   List,
   Sparkles,
   Star,
-  Ticket,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useCartController, useFreeGamesPromotion } from '../../../controllers/cart.controller.js';
-import {
-  useSpinGameController,
-  useSpinGameStatus,
-} from '../../../controllers/spin-game.controller.js';
 import { COOKIE_KEYS, getCookie, setCookie } from '../../../utils/cookie.util.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
@@ -41,18 +36,13 @@ const TIER_COPY_MAP = {
 const PROMO_BANNER_TOUR_STEPS = [
   {
     target: 'banner',
-    title: 'Step 1: Spend & Unlock Rewards',
-    body: 'Buy gear and unlock digital PC games automatically: Spend 2,500+ (Rs. 600), 5,000+ (Rs. 2,000), or 10,000+ (Rs. 3,500).',
+    title: 'Step 1: Spend & Unlock Free Games',
+    body: 'Buy gaming gear and unlock digital PC & console games automatically: Spend 2,500+ (Rs. 600), 5,000+ (Rs. 2,000), or 10,000+ (Rs. 3,500).',
   },
   {
     target: 'select-free-game',
     title: 'How to Use "Select Free Game"',
-    body: 'Click "Select Free Game" to search titles by name or genre and add unlocked digital games to your order at NPR 0.',
-  },
-  {
-    target: 'grab-spins',
-    title: 'Try "Grab Free 3 Spins" Wheel',
-    body: 'Click "Grab Free 3 Spins" for 3 free wheel spins (coupon SPIN3FREE every 1 hour) to win accessories, cables, mice & keyboards — won prizes show on your order!',
+    body: 'Click "Select Free Game" to search 22 digital titles by name, genre, or platform and add unlocked free games to your order at NPR 0.',
   },
   {
     target: 'tiers',
@@ -156,12 +146,9 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
 
   const openFreeGameModal = useCartController((s) => s.openFreeGameModal);
   const isFreeGameModalOpen = useCartController((s) => s.isFreeGameModalOpen);
-  const openLineupIntro = useSpinGameController((s) => s.openLineupIntro);
-  const startGuidedTour = useSpinGameController((s) => s.startGuidedTour);
-  const isLineupIntroOpen = useSpinGameController((s) => s.isLineupIntroOpen);
-  const isSpinBoardOpen = useSpinGameController((s) => s.isSpinBoardOpen);
-  const openSpinBoard = useSpinGameController((s) => s.openSpinBoard);
-  const claimTrialSpinCoupon = useSpinGameController((s) => s.claimTrialSpinCoupon);
+  const openLineupIntro = useCartController((s) => s.openLineupIntro);
+  const startGuidedTour = useCartController((s) => s.startGuidedTour);
+  const isLineupIntroOpen = useCartController((s) => s.isLineupIntroOpen);
 
   // Cookie-based visitor tour state (no extra Guided Tour button rendered in Spend & Unlock section)
   const [bannerTourOpen, setBannerTourOpen] = useState(
@@ -189,7 +176,6 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
     canPickMore,
     freeGamesValue,
   } = useFreeGamesPromotion();
-  const { trialStatus, spins, cooldownFormatted } = useSpinGameStatus();
 
   useEffect(() => {
     return () => {
@@ -287,31 +273,19 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {canPickMore && (
-              <Button variant="primary" size="sm" onClick={handleOpenSelectFreeGame}>
-                <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-                {tierStatus.maxPicks === 1
-                  ? `Select Free Game (${remainingPicks})`
-                  : 'Select Free Game'}
-              </Button>
-            )}
+            <Button
+              variant={canPickMore ? 'primary' : 'accent'}
+              size="sm"
+              onClick={handleOpenSelectFreeGame}
+            >
+              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+              {canPickMore && tierStatus.maxPicks === 1
+                ? `Select Free Game (${remainingPicks})`
+                : 'Select Free Game'}
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => handleOpenLineup('all')}>
               <List className="h-4 w-4" aria-hidden="true" />
               Preview Free Game Lineup
-            </Button>
-            <Button
-              variant="accent"
-              size="sm"
-              onClick={trialStatus.canClaimTrial ? claimTrialSpinCoupon : openSpinBoard}
-            >
-              <Ticket className="h-4 w-4" aria-hidden="true" />
-              {trialStatus.canClaimTrial
-                ? 'Free 3 Spins'
-                : spins.totalSpins > 0
-                  ? `Spin (${spins.totalSpins})`
-                  : trialStatus.cooldownActive
-                    ? cooldownFormatted
-                    : 'Spin Board'}
             </Button>
           </div>
         </div>
@@ -332,15 +306,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
         ? `Select Free Game (${remainingPicks})`
         : 'Select Free Game';
 
-  const spinButtonLabel = trialStatus.canClaimTrial
-    ? 'Grab Free 3 Spins'
-    : spins.totalSpins > 0
-      ? `Play Spin (${spins.totalSpins})`
-      : trialStatus.cooldownActive
-        ? `Reset ${cooldownFormatted}`
-        : 'Spin Board';
-
-  const modalBlockingTour = isFreeGameModalOpen || isLineupIntroOpen || isSpinBoardOpen;
+  const modalBlockingTour = isFreeGameModalOpen || isLineupIntroOpen;
   const activeBannerTour =
     bannerTourOpen && !modalBlockingTour ? PROMO_BANNER_TOUR_STEPS[bannerTourStep] : null;
 
@@ -438,19 +404,6 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                         className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={trialStatus.canClaimTrial ? claimTrialSpinCoupon : openSpinBoard}
-                      className={`dt-btn-sweep group inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FFB020] via-[#FF8A1F] to-[#FF6B1A] px-3 py-1.5 text-[11px] font-bold text-[#0B0D12] shadow-[0_6px_18px_-4px_rgba(255,138,31,0.5)] transition-all duration-200 hover:scale-[1.03] hover:brightness-105 active:scale-95 sm:text-xs ${
-                        activeBannerTour?.target === 'grab-spins'
-                          ? 'ring-2 ring-amber-300 ring-offset-2 ring-offset-[#0B0E1D]'
-                          : ''
-                      }`}
-                    >
-                      <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{spinButtonLabel}</span>
                     </button>
                   </div>
                 </div>

@@ -127,11 +127,24 @@ export function getFreeGameByIdSync(gameId) {
 }
 
 /**
+ * Resolves a user-scoped localStorage key while keeping `'guest'` storage keys backward-compatible.
+ * @param {string} baseKey - Base STORAGE_KEYS entry.
+ * @param {string} [userScope='guest'] - Active cart owner scope (`'guest'` or `'user:<id>'`).
+ * @returns {string} Scoped localStorage key.
+ */
+export function getScopedStorageKey(baseKey, userScope = 'guest') {
+  const scope = String(userScope || 'guest').trim();
+  if (!scope || scope === 'guest') return baseKey;
+  return `${baseKey}::${scope}`;
+}
+
+/**
  * Reads persisted test-unlocked game IDs (defaults to empty array so NPR spend thresholds remain enforced by default).
+ * @param {string} [userScope='guest'] - Active user/guest scope.
  * @returns {string[]} Array of test-unlocked free game IDs.
  */
-export function readPersistedTestUnlockedIds() {
-  const stored = readStorage(STORAGE_KEYS.FREE_GAMES_TEST_UNLOCK, null);
+export function readPersistedTestUnlockedIds(userScope = 'guest') {
+  const stored = readStorage(getScopedStorageKey(STORAGE_KEYS.FREE_GAMES_TEST_UNLOCK, userScope), null);
   if (stored === null) {
     return [];
   }
@@ -141,20 +154,22 @@ export function readPersistedTestUnlockedIds() {
 /**
  * Persists test-unlocked free game IDs to localStorage.
  * @param {string[]} ids - Active test-unlocked game IDs.
+ * @param {string} [userScope='guest'] - Active user/guest scope.
  * @returns {boolean} True when persisted successfully.
  */
-export function writePersistedTestUnlockedIds(ids) {
-  return writeStorage(STORAGE_KEYS.FREE_GAMES_TEST_UNLOCK, ids);
+export function writePersistedTestUnlockedIds(ids, userScope = 'guest') {
+  return writeStorage(getScopedStorageKey(STORAGE_KEYS.FREE_GAMES_TEST_UNLOCK, userScope), ids);
 }
 
 /**
  * Reads persisted free game selections from localStorage and validates/reconciles them against current paidSubtotal and test unlocks.
  * @param {number} [paidSubtotal=0] - Initial paid merchandise subtotal in NPR.
  * @param {string[]} [unlockedGameIds=[]] - Active test-unlocked free game IDs.
+ * @param {string} [userScope='guest'] - Active user/guest scope.
  * @returns {Array<import('../models/free-game.model.js').FreeGame>} Validated free game selections.
  */
-export function readPersistedFreeGames(paidSubtotal = 0, unlockedGameIds = []) {
-  const stored = readStorage(STORAGE_KEYS.FREE_GAMES, []);
+export function readPersistedFreeGames(paidSubtotal = 0, unlockedGameIds = [], userScope = 'guest') {
+  const stored = readStorage(getScopedStorageKey(STORAGE_KEYS.FREE_GAMES, userScope), []);
   const { tiers, games } = getFreeGamesCatalogSync();
   const { nextSelectedFreeGames } = reconcileSelectedFreeGames({
     selectedFreeGames: Array.isArray(stored) ? stored : [],
@@ -169,8 +184,9 @@ export function readPersistedFreeGames(paidSubtotal = 0, unlockedGameIds = []) {
 /**
  * Persists claimed free games to localStorage.
  * @param {Array<import('../models/free-game.model.js').FreeGame>} selectedFreeGames - Selected free games.
+ * @param {string} [userScope='guest'] - Active user/guest scope.
  * @returns {boolean} True when persisted successfully.
  */
-export function writePersistedFreeGames(selectedFreeGames) {
-  return writeStorage(STORAGE_KEYS.FREE_GAMES, selectedFreeGames);
+export function writePersistedFreeGames(selectedFreeGames, userScope = 'guest') {
+  return writeStorage(getScopedStorageKey(STORAGE_KEYS.FREE_GAMES, userScope), selectedFreeGames);
 }

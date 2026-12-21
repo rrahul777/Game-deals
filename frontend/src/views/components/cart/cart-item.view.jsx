@@ -127,51 +127,39 @@ export function CartItem({
             </div>
 
             <div className="mt-3 flex items-center justify-between gap-2">
-              {item.isFreeGift ? (
-                <span className="inline-flex items-center rounded-pill border border-success/40 bg-success/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-success-text">
-                  FREE SPIN PRIZE · Qty 1
-                </span>
-              ) : (
-                <div className="inline-flex items-center rounded-control border border-border bg-surface">
-                  <button
-                    type="button"
-                    onClick={handleDecrease}
-                    aria-label={`Decrease quantity for ${item.name}`}
-                    className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-text"
-                  >
-                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                  <span className="min-w-[28px] text-center font-mono text-xs font-semibold text-text">
-                    <span key={item.quantity} className="dt-number-roll">
-                      {item.quantity}
-                    </span>
+              <div className="inline-flex items-center rounded-control border border-border bg-surface">
+                <button
+                  type="button"
+                  onClick={handleDecrease}
+                  aria-label={`Decrease quantity for ${item.name}`}
+                  className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-text"
+                >
+                  <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <span className="min-w-[28px] text-center font-mono text-xs font-semibold text-text">
+                  <span key={item.quantity} className="dt-number-roll">
+                    {item.quantity}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateQuantity(item.key, item.quantity + 1)}
-                    disabled={item.quantity >= item.maxStock}
-                    aria-label={`Increase quantity for ${item.name}`}
-                    className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-text disabled:opacity-40"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onUpdateQuantity(item.key, item.quantity + 1)}
+                  disabled={item.quantity >= item.maxStock}
+                  aria-label={`Increase quantity for ${item.name}`}
+                  className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-text disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
 
               <div className="text-right">
-                {item.wonFromSpin || item.isFreeGift ? (
-                  <span className="font-mono text-sm font-bold text-success-text">FREE</span>
-                ) : (
-                  <>
-                    <span className="font-mono text-sm font-semibold text-text">
-                      {formatPrice(item.price * item.quantity)}
-                    </span>
-                    {Number(item.oldPrice) > 0 && (
-                      <span className="block font-mono text-[11px] text-text-muted line-through">
-                        {formatPrice(item.oldPrice)}
-                      </span>
-                    )}
-                  </>
+                <span className="font-mono text-sm font-semibold text-text">
+                  {formatPrice(item.price * item.quantity)}
+                </span>
+                {Number(item.oldPrice) > 0 && (
+                  <span className="block font-mono text-[11px] text-text-muted line-through">
+                    {formatPrice(item.oldPrice)}
+                  </span>
                 )}
               </div>
             </div>

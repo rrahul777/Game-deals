@@ -7,6 +7,7 @@
 
 import { STORAGE_KEYS } from '../constants/app-config.constant.js';
 import freeGamesData from '../data/freeGames.data.json';
+import { useAuthController } from './auth.controller.js';
 import { useCartController } from './cart.controller.js';
 import { useToastController } from './toast.controller.js';
 
@@ -65,6 +66,7 @@ const tier3Game = freeGamesData.games.find((g) => g.tier === 3); // Elden Ring (
 describe('cart.controller', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    useAuthController.getState().signOut();
     useCartController.getState().clearCart();
     useToastController.getState().dismissToast();
   });
@@ -191,5 +193,64 @@ describe('cart.controller', () => {
     expect(store.toggleTestUnlockGame('game-hollow-knight')).toBe(false);
     expect(useCartController.getState().selectedFreeGames).toHaveLength(0);
     expect(useCartController.getState().freeGameNotice?.type).toBe('warning');
+  });
+
+  it('gates Lineup Intro until Understood is checked, manages Guided Tour steps, triggers confetti on free game claim, and strips legacy spin items', () => {
+    // Legacy spin item in localStorage is filtered out automatically on new loads
+    window.localStorage.setItem(
+      STORAGE_KEYS.CART,
+      JSON.stringify([
+        { key: 'legacy-spin::free-prize', productId: 'p1', name: 'Old Spin Prize', wonFromSpin: true },
+        { key: `${mockProduct.id}::var-blk`, productId: mockProduct.id, name: mockProduct.name, price: 5500, quantity: 1, maxStock: 3 },
+      ])
+    );
+
+    const store = useCartController.getState();
+    store.openLineupIntro();
+    expect(useCartController.getState().isLineupIntroOpen).toBe(true);
+    expect(store.proceedFromLineupIntro()).toBe(false);
+    expect(useCartController.getState().isFreeGameModalOpen).toBe(false);
+
+    store.setHasAgreedIntro(true);
+    expect(store.proceedFromLineupIntro()).toBe(true);
+    expect(useCartController.getState().isLineupIntroOpen).toBe(false);
+    expect(useCartController.getState().isFreeGameModalOpen).toBe(true);
+    expect(useCartController.getState().isTourActive).toBe(true);
+    expect(useCartController.getState().tourStep).toBe(0);
+
+    store.nextTourStep();
+    expect(useCartController.getState().tourStep).toBe(1);
+    store.closeGuidedTour();
+    expect(useCartController.getState().isTourActive).toBe(false);
+
+    store.addItem(mockProduct, mockProduct.variants[0], 1);
+    expect(store.selectFreeGame(tier1Game.id)).toEqual({ ok: true, action: 'added' });
+    expect(useCartController.getState().isConfettiBurstActive).toBe(true);
+  });
+
+  it('isolates cart items per user so new visitors never see previous users items while returning users keep theirs', () => {
+    const userA = { id: 'usr-a', email: 'usera@example.com', name: 'User A', role: 'customer' };
+    const userB = { id: 'usr-b', email: 'userb@example.com', name: 'User B', role: 'customer' };
+
+    // User A signs in and adds a keyboard
+    useAuthController.setState({ user: userA });
+    useCartController.getState().addItem(mockProduct, mockProduct.variants[0], 1);
+    expect(useCartController.getState().items).toHaveLength(1);
+
+    // User A signs out / closes session -> new guest visitor gets an empty cart
+    useAuthController.getState().signOut();
+    expect(useCartController.getState().items).toHaveLength(0);
+
+    // User B signs in -> User B gets an empty cart, never User A's keyboard
+    useAuthController.setState({ user: userB });
+    expect(useCartController.getState().items).toHaveLength(0);
+
+    // User B adds a mousepad
+    useCartController.getState().addItem(tier1Product, tier1Product.variants[0], 1);
+    expect(useCartController.getState().items.map((i) => i.productId)).toEqual([tier1Product.id]);
+
+    // Same User A comes back and signs in -> User A sees only their own keyboard
+    useAuthController.setState({ user: userA });
+    expect(useCartController.getState().items.map((i) => i.productId)).toEqual([mockProduct.id]);
   });
 });

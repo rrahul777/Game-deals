@@ -5,15 +5,14 @@
  * @usedBy CheckoutPage.
  */
 
-import { Gamepad2, Gift, Lock } from 'lucide-react';
+import { Gamepad2, Gift } from 'lucide-react';
 import { DELIVERY_ZONES } from '../../../constants/delivery-rules.constant.js';
-import { evaluatePaidSpinReward } from '../../../models/spin-game.model.js';
-import { getSpinConfigSync } from '../../../services/spin-game.service.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { FreeGiftCartItem } from '../cart/free-gift-cart-item.view.jsx';
 import { WhatsAppCheckoutButton } from '../cart/whatsapp-checkout-button.view.jsx';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { ProductVisual } from '../common/product-visual.view.jsx';
 
 /**
  * Renders the sticky checkout order summary panel.
@@ -49,8 +48,6 @@ export function OrderSummary({
   onRemoveFreeGame,
 }) {
   const isOutsideValley = deliveryZone === DELIVERY_ZONES.OUTSIDE_VALLEY;
-  const { paidTiers } = getSpinConfigSync();
-  const pendingSpinReward = evaluatePaidSpinReward(pricing.subtotal, paidTiers);
 
   return (
     <aside className="dt-card sticky top-24 space-y-5 p-5">
@@ -62,21 +59,26 @@ export function OrderSummary({
         aria-label="Paid order items"
       >
         {items.map((item) => (
-          <li key={item.key} className="flex items-start justify-between gap-3 text-sm">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-text">{item.name}</p>
-              <p className="text-xs text-text-muted">
-                {item.variantLabel} · Qty {item.quantity}
-              </p>
+          <li key={item.key} className="flex items-center justify-between gap-3 text-sm">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <ProductVisual
+                visualTheme={item.visualTheme}
+                categorySlug={item.categorySlug}
+                brand={item.brand}
+                image={item.image}
+                alt={item.name}
+                showLabels={false}
+                className="h-11 w-11 shrink-0 rounded-lg border border-border"
+              />
+              <div className="min-w-0">
+                <p className="truncate font-medium text-text">{item.name}</p>
+                <p className="text-xs text-text-muted">
+                  {item.variantLabel} · Qty {item.quantity}
+                </p>
+              </div>
             </div>
-            <span
-              className={`shrink-0 font-mono text-xs font-semibold ${
-                item.wonFromSpin || item.isFreeGift ? 'text-success-text' : 'text-text'
-              }`}
-            >
-              {item.wonFromSpin || item.isFreeGift
-                ? 'FREE'
-                : formatPrice(item.price * item.quantity)}
+            <span className="shrink-0 font-mono text-xs font-semibold text-text">
+              {formatPrice(item.price * item.quantity)}
             </span>
           </li>
         ))}
@@ -179,19 +181,6 @@ export function OrderSummary({
           <span>Total</span>
           <span className="font-mono text-lg text-signal-text">{formatPrice(pricing.total)}</span>
         </div>
-
-        {pendingSpinReward.spins > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface-2/60 px-3 py-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-text-muted">
-              <Lock className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
-              Post-Checkout Spin Bonus
-            </span>
-            <span className="font-mono font-semibold text-signal-text">
-              {pendingSpinReward.spins} Spin{pendingSpinReward.spins > 1 ? 's' : ''} after REVIEW
-              ORDER
-            </span>
-          </div>
-        )}
       </div>
 
       <div className="space-y-2">

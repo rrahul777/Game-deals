@@ -11,9 +11,9 @@ import { generateOrderNumber } from '../models/order.model.js';
 import { apiRequest, getAuthToken, shouldUseBackendApi } from './api.service.js';
 import { readStorage, writeStorage } from './local-storage.service.js';
 import { initiatePaymentSetup } from './payment.service.js';
+import { broadcastCatalogSync } from './product.service.js';
 
 const SEED_MOCK_ORDERS = [];
-const orderPrizeSyncTokens = new Map();
 
 function simulateOrderDelay() {
   const { MIN_LATENCY_MS, MAX_LATENCY_MS } = SERVICE_SIMULATION;
@@ -61,9 +61,6 @@ export async function createMockOrder(orderPayload) {
         body: orderPayload,
       });
       if (data?.order) {
-        if (data.orderPrizeSyncToken && data.order.orderNumber) {
-          orderPrizeSyncTokens.set(data.order.orderNumber, data.orderPrizeSyncToken);
-        }
         const paymentGateway = data.order.payment?.gateway || 'cod';
         const isAlreadyPaid = data.order.payment?.status === 'paid';
         if (!isAlreadyPaid && paymentGateway !== 'none' && paymentGateway !== 'cod') {
@@ -75,6 +72,7 @@ export async function createMockOrder(orderPayload) {
         }
         const existing = readStorage(STORAGE_KEYS.ORDERS, SEED_MOCK_ORDERS);
         writeStorage(STORAGE_KEYS.ORDERS, [data.order, ...existing]);
+        broadcastCatalogSync('orders');
         return data.order;
       }
     } catch (err) {
@@ -107,29 +105,6 @@ export async function createMockOrder(orderPayload) {
     status: 'Confirmed (Payment Done)',
   };
   writeStorage(STORAGE_KEYS.ORDERS, [newOrder, ...existing]);
+  broadcastCatalogSync('orders');
   return newOrder;
-}
-
-/**
- * Persists a spin prize won immediately after checkout onto the backend order and notifies the owner by email.
- * Silently no-ops when offline or when no server sync token exists for the order.
- * @param {string} orderNumber - Confirmed order number.
- * @param {object} prize - Won spin prize payload.
- * @returns {Promise<object|null>} Updated order or null.
- */
-export async function syncPostOrderSpinPrize(orderNumber, prize) {
-  const syncToken = orderPrizeSyncTokens.get(orderNumber);
-  if (!syncToken || !orderNumber || !prize || !shouldUseBackendApi()) {
-    return null;
-  }
-
-  try {
-    const data = await apiRequest(`/api/orders/${encodeURIComponent(orderNumber)}/spin-prizes`, {
-      method: 'POST',
-      body: { syncToken, prize },
-    });
-    return data?.order || null;
-  } catch {
-    return null;
-  }
 }

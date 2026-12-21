@@ -1,6 +1,6 @@
 /**
  * @file src/views/pages/admin.page.test.jsx
- * @description Integration UI tests for direct /admin Admin Login gate, cookie-driven auto tours (Admin & Spend & Unlock Free), Overview Bar Diagrams, Spin Game Order Prizes, and 3-step Brand -> Item Folder -> 6-Image Upload Wizard.
+ * @description Integration UI tests for direct /admin Admin Login gate, cookie-driven auto tours (Admin & Spend & Unlock Free), Overview Bar Diagrams, Free Digital Games Order Claims, and 3-step Brand -> Item Folder -> 6-Image Upload Wizard.
  * @layer Test
  * @usedBy Vitest test runner.
  */
@@ -10,7 +10,6 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { FEATURE_FLAGS, STORAGE_KEYS } from '../../constants/app-config.constant.js';
 import { useAuthController } from '../../controllers/auth.controller.js';
 import { useCartController } from '../../controllers/cart.controller.js';
-import { useSpinGameController } from '../../controllers/spin-game.controller.js';
 import brandsData from '../../data/brands.data.json';
 import * as adminService from '../../services/admin.service.js';
 import * as apiService from '../../services/api.service.js';
@@ -36,7 +35,6 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
     deleteCookie(COOKIE_KEYS.PROMO_TOUR_DONE);
     useAuthController.getState().signOut();
     useCartController.getState().clearCart();
-    useSpinGameController.getState().resetSpinGameState();
     setCatalogCache({ brands: brandsData });
   });
 
@@ -176,7 +174,7 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('displays Won Spin Game Prizes on Admin Order Cards and Customer Cards alongside Free Games', () => {
+  it('displays Claimed Free Digital Games on Admin Order Cards and Customer Cards', () => {
     const sampleOrders = [
       {
         orderNumber: 'GD-2026-2001',
@@ -192,8 +190,8 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
           district: 'Kathmandu',
           notes: 'Evening delivery',
         },
-        paymentMethod: 'eSewa Wallet (Setup Mode)',
-        payment: { status: 'setup_pending', note: 'Gateway setup ready.' },
+        paymentMethod: 'eSewa Digital Wallet',
+        payment: { status: 'paid', note: 'Payment Done' },
         items: [
           {
             key: 'k1',
@@ -202,27 +200,8 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
             price: 6999,
             quantity: 1,
           },
-          {
-            key: 'spin-prize-1::free-prize',
-            name: 'Ajazz Pro Coiled Aviator USB-C Cable',
-            variantLabel: 'FREE PRIZE · GD-PRIZE-9988',
-            price: 0,
-            oldPrice: 1200,
-            isFreeGift: true,
-            wonFromSpin: true,
-            claimCode: 'GD-PRIZE-9988',
-            quantity: 1,
-          },
         ],
         freeGames: [{ id: 'g1', title: 'Hollow Knight', platform: 'Steam', regularPrice: 550 }],
-        spinPrizes: [
-          {
-            id: 'sp-1',
-            title: 'Ajazz Pro Coiled Aviator USB-C Cable',
-            valueNpr: 1200,
-            claimCode: 'GD-PRIZE-9988',
-          },
-        ],
         pricing: { subtotal: 6999, discount: 0, deliveryFee: 100, total: 7099 },
       },
     ];
@@ -238,7 +217,6 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
         district: 'Kathmandu',
         orderCount: 1,
         totalSpent: 7099,
-        spinPrizesCount: 1,
         freeGamesCount: 1,
         latestOrderNumber: 'GD-2026-2001',
       },
@@ -248,11 +226,11 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
       <AdminOrdersTab orders={sampleOrders} customers={sampleCustomers} onRefresh={vi.fn()} />
     );
 
-    expect(screen.getByText(/Won via Spin Game · GD-PRIZE-9988/i)).toBeInTheDocument();
+    expect(screen.getByText(/YES — Customer Claimed 1 Free Digital Game/i)).toBeInTheDocument();
     expect(screen.getByText(/Hollow Knight/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /By Specific Person/i }));
-    expect(screen.getByText(/1 Spin Win · 1 Free Games/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 Free Game/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /View Customer Orders/i }));
     expect(screen.getAllByText('GD-2026-2001').length).toBeGreaterThanOrEqual(2);
@@ -341,16 +319,14 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
       screen.getByRole('region', { name: /Spend and Unlock Guided Tour/i })
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Guided Tour/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/1 of 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 3/i)).toBeInTheDocument();
 
-    // Walk through Spend & Unlock -> Select Free Game -> Grab Free 3 Spins -> Tiers
+    // Walk through Spend & Unlock -> Select Free Game -> Tiers
     fireEvent.click(screen.getByRole('button', { name: /Next Tip/i }));
     expect(screen.getByText(/How to Use "Select Free Game"/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Next Tip/i }));
-    expect(screen.getByText(/Try "Grab Free 3 Spins" Wheel/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Next Tip/i }));
+    expect(screen.getByText(/Track Your Unlocked Spend Tier/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Got It/i }));
 
     // Cookie saved & NO Guided Tour button appears in Spend & Unlock section
@@ -765,7 +741,6 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
           payment: { status: 'paid' },
           items: [{ key: 'k1', name: 'AK820', variantLabel: 'Black', quantity: 1, price: 6500 }],
           freeGames: [],
-          spinPrizes: [],
           pricing: { subtotal: 6500, discount: 0, deliveryFee: 100, total: 6600 },
           emailNotification: { status: 'sent', recipient: 'owner@gamedeals.com.np' },
         },
@@ -824,7 +799,7 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Orders & Customers/i }));
-    expect(await screen.findByText(/NO — Customer Did Not Win a Spin Prize/i)).toBeInTheDocument();
+    expect(await screen.findByText(/NO — Customer Did Not Claim a Free Game/i)).toBeInTheDocument();
     expect(screen.getByText(/Order Email Sent/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Payment Done/i).length).toBeGreaterThanOrEqual(1);
 
@@ -832,5 +807,197 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
     await waitFor(() => {
       expect(resendSpy).toHaveBeenCalledWith('GD-2026-3001');
     });
+  });
+
+  it('shows dynamic red notification badge ONLY on Orders & Customers and decreases when admin opens customer cards', async () => {
+    vi.spyOn(apiService, 'shouldUseBackendApi').mockReturnValue(true);
+    vi.spyOn(apiService, 'fetchBackendHealth').mockResolvedValue({
+      ok: true,
+      dbConnected: true,
+    });
+    const markViewedSpy = vi.spyOn(adminService, 'markAdminOrdersViewed').mockResolvedValue({
+      ok: true,
+      orderNumbers: ['GD-2026-4002'],
+      modifiedCount: 1,
+    });
+
+    const initialOrder = {
+      orderNumber: 'GD-2026-4001',
+      createdAt: '2026-12-17T05:00:00Z',
+      status: 'Confirmed (Payment Done)',
+      deliveryZone: 'inside-valley',
+      email: 'first@example.com',
+      phone: '9801112233',
+      adminViewed: false,
+      address: {
+        recipientName: 'Aarav',
+        street: 'Patan',
+        city: 'Lalitpur',
+        district: 'Lalitpur',
+      },
+      paymentMethod: 'Cash on Delivery',
+      payment: { status: 'paid' },
+      items: [{ key: 'k1', name: 'AK820', variantLabel: 'Black', quantity: 1, price: 6500 }],
+      freeGames: [],
+      pricing: { subtotal: 6500, discount: 0, deliveryFee: 100, total: 6600 },
+    };
+    const secondOrder = {
+      ...initialOrder,
+      orderNumber: 'GD-2026-4002',
+      email: 'second@example.com',
+      adminViewed: false,
+      address: { ...initialOrder.address, recipientName: 'Sita' },
+    };
+
+    const bootstrapSpy = vi
+      .spyOn(adminService, 'fetchAdminBootstrap')
+      .mockResolvedValueOnce({
+        stats: {
+          totalRevenue: 6600,
+          totalOrders: 1,
+          pendingOrders: 1,
+          uniqueCustomers: 1,
+          inStockProducts: 2,
+          outOfStockProducts: 0,
+          totalBrands: 1,
+          totalFreeGames: 1,
+        },
+        products: [
+          { id: 'p1', name: 'P1', brand: 'Ajazz', brandSlug: 'ajazz', stock: 5, inStock: true },
+          { id: 'p2', name: 'P2', brand: 'Ajazz', brandSlug: 'ajazz', stock: 3, inStock: true },
+        ],
+        brands: [{ id: 'b1', name: 'Ajazz', slug: 'ajazz' }],
+        categories: [],
+        tiers: [],
+        games: [{ id: 'g1', title: 'Hollow Knight', platform: 'Steam', tier: 1, regularPrice: 550 }],
+        orders: [initialOrder],
+        customers: [
+          {
+            key: 'first@example.com',
+            recipientName: 'Aarav',
+            email: 'first@example.com',
+            phone: '9801112233',
+            orderCount: 1,
+            totalSpent: 6600,
+            latestOrderNumber: 'GD-2026-4001',
+          },
+        ],
+        emailConfig: { configured: true, ownerEmails: ['owner@gamedeals.com.np'], missingFields: [] },
+      })
+      .mockResolvedValueOnce({
+        stats: {
+          totalRevenue: 13200,
+          totalOrders: 2,
+          pendingOrders: 2,
+          uniqueCustomers: 2,
+          inStockProducts: 2,
+          outOfStockProducts: 0,
+          totalBrands: 1,
+          totalFreeGames: 1,
+        },
+        products: [
+          { id: 'p1', name: 'P1', brand: 'Ajazz', brandSlug: 'ajazz', stock: 5, inStock: true },
+          { id: 'p2', name: 'P2', brand: 'Ajazz', brandSlug: 'ajazz', stock: 3, inStock: true },
+        ],
+        brands: [{ id: 'b1', name: 'Ajazz', slug: 'ajazz' }],
+        categories: [],
+        tiers: [],
+        games: [{ id: 'g1', title: 'Hollow Knight', platform: 'Steam', tier: 1, regularPrice: 550 }],
+        orders: [secondOrder, initialOrder],
+        customers: [
+          {
+            key: 'second@example.com',
+            recipientName: 'Sita',
+            email: 'second@example.com',
+            phone: '9801112233',
+            orderCount: 1,
+            totalSpent: 6600,
+            latestOrderNumber: 'GD-2026-4002',
+          },
+          {
+            key: 'first@example.com',
+            recipientName: 'Aarav',
+            email: 'first@example.com',
+            phone: '9801112233',
+            orderCount: 1,
+            totalSpent: 6600,
+            latestOrderNumber: 'GD-2026-4001',
+          },
+        ],
+        emailConfig: { configured: true, ownerEmails: ['owner@gamedeals.com.np'], missingFields: [] },
+      });
+
+    document.cookie = `${COOKIE_KEYS.ADMIN_TOUR_DONE}=1; path=/`;
+
+    act(() => {
+      useAuthController.setState({
+        user: {
+          id: 'usr-admin',
+          name: 'Admin',
+          email: 'admin@gamedeals.com.np',
+          role: 'admin',
+          provider: 'email',
+        },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Dynamic red notification badge appears ONLY on Orders & Customers (removed from Products & Stock, Brands, Free Games)
+    const ordersTabBadge = await screen.findByTestId('admin-tab-badge-orders');
+    expect(ordersTabBadge).toHaveTextContent('1');
+    expect(ordersTabBadge.className).toContain('bg-[#E41E3F]');
+    expect(ordersTabBadge.className).toContain('rounded-full');
+    expect(screen.queryByTestId('admin-tab-badge-products')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-tab-badge-brands')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-tab-badge-games')).not.toBeInTheDocument();
+
+    // Overview quick action mirrors ONLY Orders & Customers count
+    expect(screen.getByTestId('admin-overview-badge-orders')).toHaveTextContent('1');
+    expect(screen.queryByTestId('admin-overview-badge-products')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-overview-badge-brands')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-overview-badge-games')).not.toBeInTheDocument();
+
+    // When a new customer places an order, refreshing dynamically increments the badge count
+    fireEvent.click(screen.getByRole('button', { name: /Refresh Data/i }));
+    await waitFor(() => {
+      expect(bootstrapSpy).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId('admin-tab-badge-orders')).toHaveTextContent('2');
+    });
+    expect(screen.getByTestId('admin-overview-badge-orders')).toHaveTextContent('2');
+
+    // Inside Orders & Customers tab, All Orders and By Specific Person show unread counts (2 -> 1 -> 0 as cards are opened)
+    fireEvent.click(screen.getByRole('button', { name: /Orders & Customers/i }));
+    expect(await screen.findByTestId('admin-orders-all-badge')).toHaveTextContent('2');
+    expect(screen.getByTestId('admin-orders-customers-badge')).toHaveTextContent('2');
+
+    // Open first customer's order card -> decreases count dynamically from 2 to 1
+    fireEvent.click(screen.getByTestId('admin-order-card-GD-2026-4002'));
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-tab-badge-orders')).toHaveTextContent('1');
+    });
+    expect(screen.getByTestId('admin-orders-all-badge')).toHaveTextContent('1');
+    expect(screen.getByTestId('admin-orders-customers-badge')).toHaveTextContent('1');
+    expect(screen.queryByTestId('admin-order-unread-GD-2026-4002')).not.toBeInTheDocument();
+    expect(markViewedSpy).toHaveBeenCalledWith(['GD-2026-4002']);
+
+    // Switch to By Specific Person and open remaining customer's card -> decreases from 1 to 0 (badge clears)
+    fireEvent.click(screen.getByRole('button', { name: /By Specific Person/i }));
+    expect(screen.getByTestId('admin-customer-badge-first@example.com')).toHaveTextContent('1');
+    expect(screen.queryByTestId('admin-customer-badge-second@example.com')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /View Customer Orders/i })[1]);
+    await waitFor(() => {
+      expect(screen.queryByTestId('admin-tab-badge-orders')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('admin-orders-all-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-orders-customers-badge')).not.toBeInTheDocument();
+    expect(markViewedSpy).toHaveBeenCalledWith(['GD-2026-4001']);
   });
 });

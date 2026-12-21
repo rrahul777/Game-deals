@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['customer', 'admin'], default: 'customer', index: true },
     provider: { type: String, enum: ['email', 'google'], default: 'email' },
     phone: { type: String, default: '', trim: true },
+    cartItems: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    cartFreeGames: { type: [mongoose.Schema.Types.Mixed], default: [] },
   },
   {
     timestamps: true,
@@ -22,6 +24,8 @@ const userSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.passwordHash;
+        delete ret.cartItems;
+        delete ret.cartFreeGames;
         return ret;
       },
     },

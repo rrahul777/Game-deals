@@ -23,6 +23,7 @@ let cachedBrands = brandsData;
 let cachedCategories = categoriesData;
 let catalogVersion = 0;
 const catalogListeners = new Set();
+const crossTabListeners = new Set();
 
 const SYNC_CHANNEL_NAME = 'gamedeals_catalog_sync';
 const SYNC_STORAGE_KEY = 'gamedeals_catalog_sync_ts';
@@ -33,8 +34,8 @@ let inFlightCatalogSync = null;
 let catalogSyncGeneration = 0;
 
 /**
- * Broadcasts catalog changes across tabs & listeners so Admin updates reflect immediately without reload.
- * @param {'catalog'|'free-games'} [scope='catalog'] - Updated data scope.
+ * Broadcasts catalog or order changes across tabs & listeners so views refresh immediately without reload.
+ * @param {'catalog'|'free-games'|'orders'} [scope='catalog'] - Updated data scope.
  * @returns {void}
  */
 export function broadcastCatalogSync(scope = 'catalog') {
@@ -57,8 +58,16 @@ function initCrossTabCatalogSync() {
   syncChannelInitialized = true;
 
   const handleSyncEvent = (scope) => {
-    if (!scope || scope === 'catalog') {
+    const resolvedScope = scope || 'catalog';
+    if (resolvedScope === 'catalog') {
       syncCatalogFromBackend({ force: true }).catch(() => {});
+    }
+    for (const listener of crossTabListeners) {
+      try {
+        listener(resolvedScope);
+      } catch {
+        // Ignore individual subscriber errors
+      }
     }
   };
 
@@ -103,6 +112,16 @@ function notifyCatalogListeners() {
 export function subscribeCatalogUpdates(listener) {
   catalogListeners.add(listener);
   return () => catalogListeners.delete(listener);
+}
+
+/**
+ * Subscribes to cross-tab sync events (e.g. `'orders'` when a customer places an order in another tab).
+ * @param {(scope: string) => void} listener - Callback invoked with updated scope.
+ * @returns {() => void} Unsubscribe handler.
+ */
+export function subscribeCrossTabSync(listener) {
+  crossTabListeners.add(listener);
+  return () => crossTabListeners.delete(listener);
 }
 
 /**

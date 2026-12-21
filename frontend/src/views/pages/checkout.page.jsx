@@ -11,7 +11,6 @@ import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
 import { useCartController, useFreeGamesPromotion } from '../../controllers/cart.controller.js';
 import { useCheckoutController } from '../../controllers/checkout.controller.js';
-import { useSpinGameController } from '../../controllers/spin-game.controller.js';
 import { useToastController } from '../../controllers/toast.controller.js';
 import { calculateCartTotals } from '../../models/cart.model.js';
 import { AddressStep } from '../components/checkout/address-step.view.jsx';
@@ -44,8 +43,6 @@ export function CheckoutPage() {
   const clearCart = useCartController((s) => s.clearCart);
   const openFreeGameModal = useCartController((s) => s.openFreeGameModal);
   const removeFreeGame = useCartController((s) => s.removeFreeGame);
-  const unlockPaidOrderSpins = useSpinGameController((s) => s.unlockPaidOrderSpins);
-  const wonPrizes = useSpinGameController((s) => s.wonPrizes);
   const showToast = useToastController((s) => s.showToast);
   const { selectedFreeGames, remainingPicks, remainingBudget, freeGamesValue } =
     useFreeGamesPromotion();
@@ -121,33 +118,7 @@ export function CheckoutPage() {
   }
 
   const handleReviewAndPlaceOrder = async () => {
-    const cartSpinPrizes = items
-      .filter((item) => item?.isFreeGift || item?.wonFromSpin)
-      .map((item) => ({
-        id: item.productId || item.key,
-        title: item.name,
-        valueNpr: Number(item.oldPrice) || 0,
-        claimCode: item.claimCode || item.variantLabel || 'SPIN WIN',
-        categorySlug: item.categorySlug || 'accessories',
-      }));
-
-    // Merge claimed cart prizes with any other game prizes won by this shopper during the session
-    const seenIds = new Set(cartSpinPrizes.map((p) => p.claimCode || p.title));
-    const extraSessionPrizes = (wonPrizes || [])
-      .filter((p) => !seenIds.has(p.claimCode || p.title))
-      .map((p) => ({
-        id: p.id,
-        title: p.title,
-        valueNpr: Number(p.valueNpr) || 0,
-        claimCode: p.claimCode || 'SPIN WIN',
-        categorySlug: p.categorySlug || 'accessories',
-        note: p.claimedToCart ? 'Claimed in cart' : 'Won in Spin Game',
-      }));
-
-    const order = await submitOrder(items, subtotal, selectedFreeGames, [
-      ...cartSpinPrizes,
-      ...extraSessionPrizes,
-    ]);
+    const order = await submitOrder(items, subtotal, selectedFreeGames);
     if (!order) {
       setErrorShakeKey((prev) => prev + 1);
       showToast({
@@ -157,7 +128,6 @@ export function CheckoutPage() {
       return;
     }
     clearCart();
-    unlockPaidOrderSpins({ orderNumber: order.orderNumber, paidSubtotal: subtotal });
     showToast({
       message: `Order ${order.orderNumber} confirmed!`,
       type: 'success',

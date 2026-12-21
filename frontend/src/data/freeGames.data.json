@@ -105,6 +105,28 @@
       "description": "Prep your spaceship with 4–15 players while uncovering hidden impostors."
     },
     {
+      "id": "game-dead-cells",
+      "title": "Dead Cells",
+      "platform": "Steam PC Key",
+      "genre": "Action Roguelike",
+      "tier": 1,
+      "regularPrice": 540,
+      "coverImage": "/images/games/dead-cells.svg",
+      "accentColor": "#F43F5E",
+      "description": "Master frantic rogue-lite combat across an ever-changing haunted castle."
+    },
+    {
+      "id": "game-portal-2",
+      "title": "Portal 2",
+      "platform": "Steam PC Key",
+      "genre": "Puzzle Co-op",
+      "tier": 1,
+      "regularPrice": 399,
+      "coverImage": "/images/games/portal-2.svg",
+      "accentColor": "#38BDF8",
+      "description": "Solve mind-bending portal physics chambers solo or with a co-op partner."
+    },
+    {
       "id": "game-red-dead-redemption-2",
       "title": "Red Dead Redemption 2",
       "platform": "Steam PC Key",
@@ -160,6 +182,28 @@
       "description": "Embark on a wildly inventive co-op adventure built purely for two players."
     },
     {
+      "id": "game-sekiro",
+      "title": "Sekiro: Shadows Die Twice",
+      "platform": "Steam PC Key",
+      "genre": "Action Adventure",
+      "tier": 2,
+      "regularPrice": 1799,
+      "coverImage": "/images/games/sekiro.svg",
+      "accentColor": "#EF4444",
+      "description": "Carve your path to vengeance with precision katana deflects in Sengoku Japan."
+    },
+    {
+      "id": "game-hogwarts-legacy",
+      "title": "Hogwarts Legacy",
+      "platform": "Steam PC Key",
+      "genre": "Open-World Fantasy",
+      "tier": 2,
+      "regularPrice": 1699,
+      "coverImage": "/images/games/hogwarts-legacy.svg",
+      "accentColor": "#A855F7",
+      "description": "Explore 1800s Hogwarts, master ancient spells, and tame magical beasts."
+    },
+    {
       "id": "game-elden-ring",
       "title": "Elden Ring",
       "platform": "Steam PC Key",
@@ -213,6 +257,28 @@
       "coverImage": "/images/games/god-of-war-ragnarok.svg",
       "accentColor": "#38BDF8",
       "description": "Join Kratos and Atreus across all Nine Realms before the prophesied Ragnarök."
+    },
+    {
+      "id": "game-spider-man-2",
+      "title": "Marvel's Spider-Man 2",
+      "platform": "PS5 / Steam PC",
+      "genre": "Superhero Action",
+      "tier": 3,
+      "regularPrice": 3299,
+      "coverImage": "/images/games/spider-man-2.svg",
+      "accentColor": "#EF4444",
+      "description": "Swing through New York as Peter Parker and Miles Morales against Venom."
+    },
+    {
+      "id": "game-ghost-of-tsushima",
+      "title": "Ghost of Tsushima",
+      "platform": "Steam PC Key",
+      "genre": "Samurai Open-World",
+      "tier": 3,
+      "regularPrice": 2899,
+      "coverImage": "/images/games/ghost-of-tsushima.svg",
+      "accentColor": "#22D3EE",
+      "description": "Forge a new way of the Ghost to liberate Tsushima Island in Director's Cut."
     }
   ]
 }

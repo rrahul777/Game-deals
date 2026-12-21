@@ -6,10 +6,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import {
-  CONFETTI_BURST_MS,
-  useSpinGameController,
-} from '../../../controllers/spin-game.controller.js';
+import { CONFETTI_BURST_MS, useCartController } from '../../../controllers/cart.controller.js';
 
 const CONFETTI_COLORS = [
   '#EC4899',
@@ -23,12 +20,12 @@ const CONFETTI_COLORS = [
 ];
 
 /**
- * Renders a single lightweight full-screen <canvas> confetti burst when grabbing coupons or winning spin prizes.
+ * Renders a single lightweight full-screen <canvas> confetti burst when claiming a free digital game.
  * @returns {JSX.Element|null} Canvas confetti overlay when active.
  */
 export function FullScreenConfettiEffect() {
-  const isActive = useSpinGameController((s) => s.isConfettiBurstActive);
-  const burstKey = useSpinGameController((s) => s.confettiBurstKey);
+  const isActive = useCartController((s) => s.isConfettiBurstActive);
+  const burstKey = useCartController((s) => s.confettiBurstKey);
   const canvasRef = useRef(null);
 
   useEffect(() => {
