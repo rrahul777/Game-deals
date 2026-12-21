@@ -26,6 +26,7 @@ export const STORAGE_KEYS = Object.freeze({
   CART: 'gamedeals_cart_v1',
   FREE_GAMES: 'gamedeals_free_games_v1',
   FREE_GAMES_TEST_UNLOCK: 'gamedeals_free_games_test_unlock_v1',
+  UNLOCKED_ARCADE: 'gamedeals_unlocked_arcade_v1',
   USER_SESSION: 'gamedeals_auth_session_v1',
   AUTH_TOKEN: 'gamedeals_auth_token_v1',
   ORDERS: 'gamedeals_orders_v1',

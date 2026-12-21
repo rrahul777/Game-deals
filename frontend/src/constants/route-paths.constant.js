@@ -17,6 +17,7 @@ export const ROUTE_PATHS = Object.freeze({
   PRODUCT_FALLBACK: '/products/:slug',
   COMPARE: '/compare',
   HARDWARE_TESTER: '/hardware-tester',
+  PLAY_GAME: '/play',
   ACCOUNT: '/account',
   ACCOUNT_ORDERS: '/account/orders',
   ADMIN: '/admin',
@@ -58,4 +59,14 @@ export function buildCategoryRoute(categorySlug) {
  */
 export function buildProductRoute(categorySlug, productSlug) {
   return `/${encodeURIComponent(categorySlug)}/${encodeURIComponent(productSlug)}`;
+}
+
+/**
+ * Builds a Play Portal URL optionally prefilled with a game unlock key.
+ * @param {string} [keyCode=''] - Optional activation key code.
+ * @returns {string} Play Portal route URL.
+ */
+export function buildPlayGameRoute(keyCode = '') {
+  const clean = String(keyCode || '').trim();
+  return clean ? `/play?key=${encodeURIComponent(clean)}` : '/play';
 }

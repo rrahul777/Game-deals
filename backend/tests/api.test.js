@@ -49,10 +49,17 @@ import {
   optimizeUploadedImage,
 } from '../src/utils/image-optimizer.util.js';
 import {
+  buildInitialOrderGameKeys,
+  ensureOrderGameKeys,
+  generateGameUnlockKey,
+} from '../src/utils/game-keys.util.js';
+import {
   BRAND_LOGO_CID,
+  buildCustomerGameKeysEmailContent,
   buildOrderNotificationContent,
   extractOrderPrizeSummary,
   getSmtpStatusSummary,
+  sendCustomerGameKeysEmail,
   sendOrderNotificationEmail,
   setMailerTestOverride,
 } from '../src/utils/mailer.util.js';
@@ -1626,4 +1633,233 @@ test('PATCH /api/admin/orders/mark-viewed and /:orderNumber/viewed persist viewe
     OrderModel.findOne = origOrderFindOne;
     mongoose.connection.readyState = prevReadyState;
   }
+});
+
+test('Free game keys stay locked until Admin sends them via /send-game-keys, then verify & play via /api/orders/game-keys/verify', async () => {
+  const generatedKey = generateGameUnlockKey('game-hollow-knight');
+  assert.match(generatedKey, /^GD-HOLL-[A-F0-9]{6}$/);
+
+  const initialKeys = buildInitialOrderGameKeys([
+    {
+      id: 'game-hollow-knight',
+      title: 'Hollow Knight',
+      platform: 'Steam PC Key',
+      genre: 'Metroidvania',
+      regularPrice: 550,
+    },
+  ]);
+  assert.equal(initialKeys.length, 1);
+  assert.equal(initialKeys[0].status, 'pending');
+  assert.match(initialKeys[0].keyCode, /^GD-HOLL-[A-F0-9]{6}$/);
+
+  const legacyOrder = {
+    freeGames: [
+      {
+        id: 'game-terraria',
+        title: 'Terraria',
+        platform: 'Steam PC Key',
+        genre: 'Sandbox',
+        regularPrice: 450,
+      },
+    ],
+    gameKeys: [],
+  };
+  assert.equal(ensureOrderGameKeys(legacyOrder), true);
+  assert.equal(legacyOrder.gameKeys.length, 1);
+  assert.equal(legacyOrder.gameKeys[0].status, 'pending');
+
+  const prevReadyState = mongoose.connection.readyState;
+  const origUserFindOne = UserModel.findOne;
+  const origOrderFindOne = OrderModel.findOne;
+
+  const adminUser = {
+    id: 'usr-admin-keys',
+    name: 'Admin',
+    email: 'admin@gamedeals.com.np',
+    role: 'admin',
+    provider: 'email',
+    toJSON() {
+      return {
+        id: this.id,
+        name: this.name,
+        email: this.email,
+        role: this.role,
+        provider: this.provider,
+      };
+    },
+  };
+
+  const orderDoc = {
+    orderNumber: 'GD-2026-9501',
+    email: 'player@example.com',
+    phone: '9800001122',
+    adminViewed: false,
+    adminViewedAt: null,
+    address: { recipientName: 'Rohan Gurung', street: 'Patan', city: 'Lalitpur', district: 'Lalitpur' },
+    freeGames: [
+      {
+        id: 'game-hollow-knight',
+        title: 'Hollow Knight',
+        platform: 'Steam PC Key',
+        genre: 'Metroidvania',
+        regularPrice: 550,
+      },
+    ],
+    gameKeys: initialKeys,
+    async save() {
+      return this;
+    },
+    toJSON() {
+      return {
+        orderNumber: this.orderNumber,
+        email: this.email,
+        phone: this.phone,
+        adminViewed: this.adminViewed,
+        address: this.address,
+        freeGames: this.freeGames,
+        gameKeys: this.gameKeys.map((k) => ({ ...k })),
+      };
+    },
+  };
+
+  const sentMails = [];
+  setMailerTestOverride({
+    smtpConfig: {
+      host: 'smtp.example.com',
+      port: 587,
+      secure: false,
+      user: 'store@example.com',
+      pass: 'secret',
+      fromEmail: 'store@example.com',
+      fromName: 'GAME DEALS',
+      ownerEmails: ['owner@gamedeals.com.np'],
+      storeBaseUrl: 'https://gamedeals.example.com',
+    },
+    transporter: {
+      async sendMail(mail) {
+        sentMails.push(mail);
+        return { messageId: 'msg-game-key-1' };
+      },
+    },
+  });
+
+  try {
+    mongoose.connection.readyState = 1;
+    UserModel.findOne = (query) => {
+      const matched = query?.id === adminUser.id ? adminUser : null;
+      return {
+        select: async () => matched,
+        then: (resolve, reject) => Promise.resolve(matched).then(resolve, reject),
+      };
+    };
+
+    OrderModel.findOne = async (filter) => {
+      if (filter?.orderNumber === orderDoc.orderNumber) return orderDoc;
+      if (filter?.['gameKeys.keyCode']) {
+        const match = orderDoc.gameKeys.find(
+          (k) => k.keyCode.toUpperCase() === filter['gameKeys.keyCode']
+        );
+        return match ? orderDoc : null;
+      }
+      return null;
+    };
+
+    const adminToken = jwt.sign(adminUser, env.jwtSecret, { expiresIn: '1h' });
+    const issuedKey = orderDoc.gameKeys[0].keyCode;
+
+    await withServer(async (baseUrl) => {
+      // 1. Before owner sends the key, verification is blocked with 403
+      const blockedRes = await fetch(`${baseUrl}/api/orders/game-keys/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: issuedKey.toLowerCase() }),
+      });
+      assert.equal(blockedRes.status, 403);
+      const blockedData = await blockedRes.json();
+      assert.equal(blockedData.code, 'KEY_PENDING_OWNER_SEND');
+
+      // 2. Owner triggers Send Game Keys in /admin
+      const sendRes = await fetch(
+        `${baseUrl}/api/admin/orders/${orderDoc.orderNumber}/send-game-keys`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({}),
+        }
+      );
+      assert.equal(sendRes.status, 200);
+      const sendData = await sendRes.json();
+      assert.equal(sendData.ok, true);
+      assert.equal(sendData.keysSent[0].status, 'sent');
+      assert.equal(sendData.emailResult.status, 'sent');
+      assert.equal(sendData.emailResult.recipient, 'player@example.com');
+      assert.equal(sentMails.length, 1);
+      assert.ok(sentMails[0].html.includes(issuedKey));
+      assert.ok(sentMails[0].html.includes(`/play?key=${encodeURIComponent(issuedKey)}`));
+
+      // 3. Customer verifies key & unlocks /play
+      const verifyRes = await fetch(`${baseUrl}/api/orders/game-keys/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: issuedKey }),
+      });
+      assert.equal(verifyRes.status, 200);
+      const verifyData = await verifyRes.json();
+      assert.equal(verifyData.ok, true);
+      assert.equal(verifyData.game.gameId, 'game-hollow-knight');
+      assert.equal(verifyData.game.status, 'redeemed');
+      assert.equal(verifyData.game.playCount, 1);
+    });
+  } finally {
+    setMailerTestOverride(null);
+    UserModel.findOne = origUserFindOne;
+    OrderModel.findOne = origOrderFindOne;
+    mongoose.connection.readyState = prevReadyState;
+  }
+});
+
+test('buildCustomerGameKeysEmailContent escapes HTML cleanly and sendCustomerGameKeysEmail skips when SMTP unconfigured', async () => {
+  const emailContent = buildCustomerGameKeysEmailContent(
+    {
+      orderNumber: 'GD-2026-9901',
+      address: { recipientName: '<script>Rohan</script>' },
+    },
+    [
+      {
+        title: 'Terraria <Special>',
+        platform: 'Steam PC Key',
+        genre: 'Sandbox',
+        keyCode: 'GD-TERR-112233',
+      },
+    ],
+    { storeBaseUrl: 'https://shop.example.com' }
+  );
+
+  assert.equal(emailContent.subject, 'Your Free Game Key Ready to Play — Order GD-2026-9901');
+  assert.ok(emailContent.html.includes('&lt;script&gt;Rohan&lt;/script&gt;'));
+  assert.equal(emailContent.html.includes('<script>Rohan</script>'), false);
+  assert.ok(emailContent.html.includes('https://shop.example.com/play?key=GD-TERR-112233'));
+
+  const skipped = await sendCustomerGameKeysEmail(
+    { orderNumber: 'GD-2026-9901', email: 'player@example.com' },
+    {
+      keysToSend: [{ title: 'Terraria', keyCode: 'GD-TERR-112233' }],
+      smtpConfig: {
+        host: '',
+        port: 587,
+        secure: false,
+        user: '',
+        pass: '',
+        fromEmail: '',
+        fromName: 'GAME DEALS',
+        ownerEmails: [],
+        storeBaseUrl: 'http://localhost:5173',
+      },
+    }
+  );
+  assert.equal(skipped.status, 'skipped');
+  assert.equal(skipped.reason, 'SMTP_NOT_CONFIGURED');
 });

@@ -253,6 +253,22 @@ export function resendAdminOrderEmail(orderNumber, toEmail = '') {
 }
 
 /**
+ * Activates & sends claimed Free Digital Game key(s) for an order to the customer's email.
+ * @param {string} orderNumber - Order number.
+ * @param {{ gameId?: string, toEmail?: string }} [options={}] - Optional single gameId or override email.
+ * @returns {Promise<{ ok: boolean, order: object, keysSent: Array<object>, emailResult: object }>} Result payload.
+ */
+export function sendAdminOrderGameKeys(orderNumber, { gameId = '', toEmail = '' } = {}) {
+  return apiRequest(`/api/admin/orders/${encodeURIComponent(orderNumber)}/send-game-keys`, {
+    method: 'POST',
+    body: {
+      ...(gameId ? { gameId } : {}),
+      ...(toEmail ? { toEmail } : {}),
+    },
+  });
+}
+
+/**
  * Marks one or more customer orders as viewed by the Admin so dynamic unread badges decrease accurately.
  * @param {string|string[]} orderNumbers - Order number or list of order numbers opened by admin.
  * @returns {Promise<{ ok: boolean, orderNumbers: string[], modifiedCount: number }>} Update result.

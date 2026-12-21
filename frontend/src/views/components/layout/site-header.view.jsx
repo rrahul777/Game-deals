@@ -201,6 +201,14 @@ export function SiteHeader() {
               {openMenu === 'tester' && <TestGearDropdown onClose={() => setOpenMenu(null)} />}
             </div>
 
+            <NavLink
+              to={ROUTE_PATHS.PLAY_GAME}
+              className={navLinkClass}
+              style={{ '--nav-delay': '525ms' }}
+            >
+              Play Games
+            </NavLink>
+
             {FEATURE_FLAGS.ENABLE_STOREFRONT_ACCOUNT && (
               <>
                 <NavLink

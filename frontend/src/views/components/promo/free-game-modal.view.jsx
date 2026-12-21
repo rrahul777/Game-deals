@@ -880,7 +880,18 @@ export function FreeGameModal() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={ROUTE_PATHS.PLAY_GAME}
+                  onClick={() => {
+                    handleClose();
+                    closeDrawer();
+                  }}
+                >
+                  <Button variant="secondary" size="sm">
+                    Have a Key? Play Now
+                  </Button>
+                </Link>
                 {tierStatus.activeTier < 3 && (
                   <Link
                     to={ROUTE_PATHS.PRODUCTS}

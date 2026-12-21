@@ -10,6 +10,7 @@ import { DELIVERY_ZONES } from '../constants/delivery-rules.constant.js';
 import { generateOrderNumber } from '../models/order.model.js';
 import { apiRequest, getAuthToken, shouldUseBackendApi } from './api.service.js';
 import { readStorage, writeStorage } from './local-storage.service.js';
+import { buildLocalOrderGameKeys } from './game-key.service.js';
 import { initiatePaymentSetup } from './payment.service.js';
 import { broadcastCatalogSync } from './product.service.js';
 
@@ -100,6 +101,7 @@ export async function createMockOrder(orderPayload) {
       note: `Payment marked as Done automatically when the customer clicked Review Order (${cleanMethodLabel}).`,
     },
     freeGames: Array.isArray(orderPayload.freeGames) ? orderPayload.freeGames : [],
+    gameKeys: buildLocalOrderGameKeys(orderPayload.freeGames),
     orderNumber: generatedNumber,
     createdAt: new Date().toISOString(),
     status: 'Confirmed (Payment Done)',

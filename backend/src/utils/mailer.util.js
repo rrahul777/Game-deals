@@ -392,8 +392,14 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
         </tr>`;
 
   const freeGameRowsHtml = prizeSummary.freeGames
-    .map(
-      (game) => `
+    .map((game) => {
+      const matchedKey = Array.isArray(order.gameKeys)
+        ? order.gameKeys.find((k) => k?.gameId === game.id || k?.title === game.title)
+        : null;
+      const keyLine = matchedKey?.keyCode
+        ? ` &middot; Key: <strong>${escapeHtml(matchedKey.keyCode)}</strong> (${matchedKey.status === 'sent' || matchedKey.status === 'redeemed' ? 'Sent' : 'Activate in Admin'})`
+        : '';
+      return `
         <tr>
           <td style="padding:11px 14px;border-bottom:1px solid #bbf7d0;background:#f0fdf4;font-size:13px;color:#14532d;">
             <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#16a34a;color:#ffffff;font-size:10px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;margin-right:6px;">
@@ -401,14 +407,14 @@ export function buildOrderNotificationContent(order = {}, options = {}) {
             </span>
             <strong>${escapeHtml(game.title)}</strong>
             <div style="font-size:12px;color:#166534;margin-top:3px;">
-              ${escapeHtml(game.platform)} &middot; ${escapeHtml(game.genre)}
+              ${escapeHtml(game.platform)} &middot; ${escapeHtml(game.genre)}${keyLine}
             </div>
           </td>
           <td style="padding:11px 10px;border-bottom:1px solid #bbf7d0;background:#f0fdf4;font-size:13px;font-weight:700;color:#14532d;text-align:center;">&times;1</td>
           <td style="padding:11px 10px;border-bottom:1px solid #bbf7d0;background:#f0fdf4;font-size:12px;color:#166534;text-align:right;white-space:nowrap;">Worth ${formatNpr(game.regularPrice)}</td>
           <td style="padding:11px 14px;border-bottom:1px solid #bbf7d0;background:#f0fdf4;font-size:13px;font-weight:800;color:#15803d;text-align:right;white-space:nowrap;">FREE</td>
-        </tr>`
-    )
+        </tr>`;
+    })
     .join('');
 
   const freeGameVerdictBg = prizeSummary.hasFreeGames ? '#ecfdf5' : '#f8fafc';
@@ -961,6 +967,251 @@ export async function sendCustomerOrderCopyEmail(order, options = {}) {
     const message = err?.message || 'Customer copy delivery error.';
     console.error('[Mailer] Failed to send customer receipt email:', message);
     return { status: 'failed', recipient: customerEmail, error: message };
+  }
+}
+
+/**
+ * Builds branded HTML + text email sending activated Free Digital Game key(s) directly to the customer
+ * with a clickable link to `/play?key=...` to unlock and play inside GAME DEALS.
+ * @param {Record<string, any>} order - Full order object.
+ * @param {Array<Record<string, any>>} [keysToSend=[]] - Activated game key records.
+ * @param {{ storeBaseUrl?: string, logoPath?: string }} [options={}] - Formatting options.
+ * @returns {{ subject: string, text: string, html: string, attachments: Array<Record<string, any>> }} Mail payload.
+ */
+export function buildCustomerGameKeysEmailContent(order = {}, keysToSend = [], options = {}) {
+  const storeBaseUrl = String(options.storeBaseUrl || env.smtp.storeBaseUrl || 'http://localhost:5173')
+    .trim()
+    .replace(/\/+$/, '');
+  const logoPath = options.logoPath || BRAND_LOGO_PATH;
+  const hasLogo = fs.existsSync(logoPath);
+
+  const orderNumber = String(order.orderNumber || 'GD-ORDER');
+  const recipientName = String(order.address?.recipientName || 'Gamer');
+  const safeKeys = Array.isArray(keysToSend) ? keysToSend : [];
+  const primaryKey = safeKeys[0]?.keyCode ? String(safeKeys[0].keyCode) : '';
+  const playPortalUrl = primaryKey
+    ? `${storeBaseUrl}/play?key=${encodeURIComponent(primaryKey)}`
+    : `${storeBaseUrl}/play`;
+
+  const attachments = hasLogo
+    ? [
+        {
+          filename: path.basename(logoPath),
+          path: logoPath,
+          cid: BRAND_LOGO_CID,
+          contentDisposition: 'inline',
+        },
+      ]
+    : [];
+
+  const subject = `Your Free Game Key${safeKeys.length > 1 ? 's' : ''} Ready to Play — Order ${orderNumber}`;
+
+  const keyCardsHtml = safeKeys
+    .map((entry) => {
+      const entryPlayUrl = `${storeBaseUrl}/play?key=${encodeURIComponent(entry.keyCode || '')}`;
+      return `
+        <tr>
+          <td style="padding:12px 0;">
+            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:2px dashed #7c5cff;border-radius:12px;background:#f8f7ff;">
+              <tr>
+                <td style="padding:16px 18px;">
+                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#6d28d9;">
+                    ${escapeHtml(entry.platform || 'Digital Game')} &middot; ${escapeHtml(entry.genre || 'Free Game')}
+                  </div>
+                  <div style="margin-top:4px;font-size:18px;font-weight:800;color:#0f172a;">
+                    ${escapeHtml(entry.title || 'Free Game')}
+                  </div>
+                  <div style="margin-top:10px;padding:10px 14px;border-radius:8px;background:#0b0d17;color:#22d3ee;font-family:monospace;font-size:17px;font-weight:800;letter-spacing:0.12em;text-align:center;">
+                    ${escapeHtml(entry.keyCode)}
+                  </div>
+                  <div style="margin-top:12px;text-align:center;">
+                    <a href="${escapeHtml(entryPlayUrl)}" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#16a34a;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;">
+                      Enter Key &amp; Play ${escapeHtml(entry.title || 'Game')}
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>`;
+    })
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#eef2f6;padding:24px 10px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="620" style="max-width:620px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
+          <tr>
+            <td style="height:6px;background:linear-gradient(90deg,#7c5cff 0%,#22d3ee 50%,#10b981 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td bgcolor="#0b0d17" style="background-color:#0b0d17;padding:20px 22px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    ${
+                      hasLogo
+                        ? `<img src="cid:${BRAND_LOGO_CID}" alt="GAME DEALS Logo" width="72" height="45" style="display:inline-block;vertical-align:middle;border:0;border-radius:10px;margin-right:12px;" />`
+                        : ''
+                    }
+                    <span style="font-size:19px;font-weight:900;letter-spacing:0.06em;color:#ffffff;vertical-align:middle;">GAME DEALS</span>
+                  </td>
+                  <td align="right" style="vertical-align:middle;color:#34d399;font-size:12px;font-weight:800;">
+                    Order ${escapeHtml(orderNumber)}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 24px 10px 24px;">
+              <h1 style="margin:0;font-size:22px;font-weight:800;color:#0f172a;">
+                Hi ${escapeHtml(recipientName)}, Your Free Game Key${safeKeys.length > 1 ? 's Are' : ' Is'} Ready!
+              </h1>
+              <p style="margin:8px 0 0 0;font-size:14px;color:#475569;line-height:1.55;">
+                Copy your activation key below and paste it on the <strong>GAME DEALS Play Portal</strong> (or click the button below) to unlock and play right in your browser.
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:8px;">
+                ${keyCardsHtml}
+              </table>
+              <div style="margin-top:10px;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155;line-height:1.5;">
+                <strong>How to Play:</strong><br/>
+                1. Click any green button above or open <a href="${escapeHtml(playPortalUrl)}" style="color:#6d28d9;font-weight:700;">${escapeHtml(storeBaseUrl)}/play</a>.<br/>
+                2. Paste your Game Key and click <strong>Unlock &amp; Play Game</strong>.<br/>
+                3. Play right away using Keyboard (WASD / Arrow Keys + Space) or Mobile Touch Controls!
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 24px 24px 24px;text-align:center;font-size:11px;color:#64748b;">
+              GAME DEALS Nepal &middot; Jhamsikhel, Lalitpur &middot; Good gear. GG.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `GAME DEALS NEPAL — YOUR FREE GAME KEY${safeKeys.length > 1 ? 'S' : ''}`,
+    `Order: ${orderNumber}`,
+    `Hi ${recipientName},`,
+    ``,
+    ...safeKeys.map(
+      (entry) =>
+        `* ${entry.title} (${entry.platform})\n  Key: ${entry.keyCode}\n  Play Link: ${storeBaseUrl}/play?key=${encodeURIComponent(entry.keyCode || '')}`
+    ),
+    ``,
+    `Open ${storeBaseUrl}/play, enter your key, and click "Unlock & Play Game" to play immediately!`,
+  ].join('\n');
+
+  return { subject, text, html, attachments };
+}
+
+/**
+ * Sends activated Free Digital Game unlock key(s) directly to the customer's email address.
+ * Never throws; returns structured status so Admin can still activate and copy keys when SMTP is offline.
+ * @param {Record<string, any>} order - Order record.
+ * @param {{
+ *   keysToSend?: Array<Record<string, any>>,
+ *   toEmail?: string,
+ *   smtpConfig?: typeof env.smtp,
+ *   transporter?: import('nodemailer').Transporter,
+ *   logoPath?: string
+ * }} [options={}] - Delivery options.
+ * @returns {Promise<{ status: 'sent'|'skipped'|'failed', recipient: string, messageId: string|null, sentAt: string|null, error: string, reason?: string }>} Result.
+ */
+export async function sendCustomerGameKeysEmail(order, options = {}) {
+  const smtpConfig = resolveSmtpConfig(options.smtpConfig);
+  const effectiveTransporter = options.transporter || mailerTestOverride?.transporter || null;
+  const targetEmail = String(options.toEmail || order?.email || '')
+    .trim()
+    .toLowerCase();
+  const keysToSend = Array.isArray(options.keysToSend)
+    ? options.keysToSend
+    : Array.isArray(order?.gameKeys)
+      ? order.gameKeys
+      : [];
+
+  if (!EMAIL_PATTERN.test(targetEmail)) {
+    return {
+      status: 'skipped',
+      recipient: '',
+      messageId: null,
+      sentAt: null,
+      error: 'Customer email address is missing or invalid.',
+      reason: 'INVALID_EMAIL',
+    };
+  }
+
+  if (keysToSend.length === 0) {
+    return {
+      status: 'skipped',
+      recipient: targetEmail,
+      messageId: null,
+      sentAt: null,
+      error: 'No game keys selected to send.',
+      reason: 'NO_KEYS',
+    };
+  }
+
+  if (!effectiveTransporter && !isSmtpConfigured({ ...smtpConfig, ownerEmails: [targetEmail] })) {
+    return {
+      status: 'skipped',
+      recipient: targetEmail,
+      messageId: null,
+      sentAt: null,
+      error: '',
+      reason: 'SMTP_NOT_CONFIGURED',
+    };
+  }
+
+  try {
+    const transporter = effectiveTransporter || createMailerTransporter(smtpConfig);
+    const content = buildCustomerGameKeysEmailContent(order, keysToSend, {
+      storeBaseUrl: smtpConfig.storeBaseUrl,
+      logoPath: options.logoPath,
+    });
+    const fromAddress = smtpConfig.fromName
+      ? `"${smtpConfig.fromName.replaceAll('"', '')}" <${smtpConfig.fromEmail}>`
+      : smtpConfig.fromEmail;
+
+    const info = await transporter.sendMail({
+      from: fromAddress,
+      to: targetEmail,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+      attachments: content.attachments,
+    });
+
+    return {
+      status: 'sent',
+      recipient: targetEmail,
+      messageId: info?.messageId || null,
+      sentAt: new Date().toISOString(),
+      error: '',
+    };
+  } catch (err) {
+    const message = err?.message || 'Could not send customer game key email.';
+    console.error('[Mailer] Failed to send customer game key email:', message);
+    return {
+      status: 'failed',
+      recipient: targetEmail,
+      messageId: null,
+      sentAt: null,
+      error: message,
+    };
   }
 }
 

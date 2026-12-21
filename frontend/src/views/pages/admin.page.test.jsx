@@ -1000,4 +1000,109 @@ describe('Admin Panel, Direct /admin Auth & Cookie Tours UI', () => {
     expect(screen.queryByTestId('admin-orders-customers-badge')).not.toBeInTheDocument();
     expect(markViewedSpy).toHaveBeenCalledWith(['GD-2026-4001']);
   });
+
+  it('activates & sends Free Digital Game keys to customers from AdminOrdersTab', async () => {
+    const initialOrder = {
+      orderNumber: 'GD-2026-7710',
+      createdAt: '2026-04-02T10:00:00.000Z',
+      status: 'Confirmed (Payment Done)',
+      deliveryZone: 'inside-valley',
+      email: 'gamer@example.com',
+      phone: '9841223344',
+      adminViewed: true,
+      address: {
+        recipientName: 'Nabin Thapa',
+        street: 'Thamel',
+        city: 'Kathmandu',
+        district: 'Kathmandu',
+      },
+      paymentMethod: 'Cash on Delivery',
+      payment: { status: 'paid' },
+      items: [{ key: 'k1', name: 'AK820', variantLabel: 'Black', quantity: 1, price: 6500 }],
+      freeGames: [
+        {
+          id: 'game-hollow-knight',
+          title: 'Hollow Knight',
+          platform: 'Steam PC Key',
+          regularPrice: 550,
+        },
+      ],
+      gameKeys: [
+        {
+          gameId: 'game-hollow-knight',
+          title: 'Hollow Knight',
+          platform: 'Steam PC Key',
+          keyCode: 'GD-HOLL-778899',
+          status: 'pending',
+          playCount: 0,
+        },
+      ],
+      pricing: { subtotal: 6500, discount: 0, deliveryFee: 100, total: 6600 },
+    };
+
+    const sendKeysSpy = vi.spyOn(adminService, 'sendAdminOrderGameKeys').mockResolvedValue({
+      ok: true,
+      keysSent: [{ ...initialOrder.gameKeys[0], status: 'sent' }],
+      emailResult: { status: 'sent', recipient: 'gamer@example.com' },
+    });
+    const refreshMock = vi.fn().mockResolvedValue(undefined);
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <AdminOrdersTab
+          orders={[initialOrder]}
+          customers={[
+            {
+              key: 'gamer@example.com',
+              recipientName: 'Nabin Thapa',
+              email: 'gamer@example.com',
+              phone: '9841223344',
+              orderCount: 1,
+              totalSpent: 6600,
+              latestOrderNumber: 'GD-2026-7710',
+            },
+          ]}
+          onRefresh={refreshMock}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('GD-HOLL-778899')).toBeInTheDocument();
+    expect(screen.getByText('Waiting Owner Send')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Send All Game Keys to Customer/i }));
+
+    await waitFor(() => {
+      expect(sendKeysSpy).toHaveBeenCalledWith('GD-2026-7710', { gameId: '' });
+      expect(refreshMock).toHaveBeenCalledTimes(1);
+    });
+
+    const updatedOrder = {
+      ...initialOrder,
+      gameKeys: [{ ...initialOrder.gameKeys[0], status: 'sent' }],
+    };
+
+    rerender(
+      <MemoryRouter>
+        <AdminOrdersTab
+          orders={[updatedOrder]}
+          customers={[
+            {
+              key: 'gamer@example.com',
+              recipientName: 'Nabin Thapa',
+              email: 'gamer@example.com',
+              phone: '9841223344',
+              orderCount: 1,
+              totalSpent: 6600,
+              latestOrderNumber: 'GD-2026-7710',
+            },
+          ]}
+          onRefresh={refreshMock}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Sent to Customer')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Resend Game Keys to Customer/i })).toBeInTheDocument();
+  });
 });

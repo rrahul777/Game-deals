@@ -52,6 +52,30 @@ const orderSchema = new mongoose.Schema(
     couponCode: { type: String, default: null },
     items: { type: [mongoose.Schema.Types.Mixed], default: [] },
     freeGames: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    gameKeys: {
+      type: [
+        {
+          _id: false,
+          gameId: { type: String, required: true },
+          title: { type: String, required: true },
+          platform: { type: String, default: 'Digital Key' },
+          genre: { type: String, default: '' },
+          coverImage: { type: String, default: '' },
+          accentColor: { type: String, default: '#7C5CFF' },
+          regularPrice: { type: Number, default: 0 },
+          keyCode: { type: String, required: true, uppercase: true, trim: true, index: true },
+          status: {
+            type: String,
+            enum: ['pending', 'sent', 'redeemed'],
+            default: 'pending',
+          },
+          sentAt: { type: String, default: null },
+          redeemedAt: { type: String, default: null },
+          playCount: { type: Number, default: 0 },
+        },
+      ],
+      default: [],
+    },
     pricing: {
       subtotal: { type: Number, required: true, default: 0 },
       discount: { type: Number, default: 0 },

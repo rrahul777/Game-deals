@@ -35,6 +35,7 @@ const HardwareTesterPage = lazyNamed(
   () => import('../views/pages/hardware-tester.page.jsx'),
   'HardwareTesterPage'
 );
+const PlayGamePage = lazyNamed(() => import('../views/pages/play-game.page.jsx'), 'PlayGamePage');
 const NotFoundPage = lazyNamed(() => import('../views/pages/not-found.page.jsx'), 'NotFoundPage');
 const PaymentsPage = lazyNamed(() => import('../views/pages/payments.page.jsx'), 'PaymentsPage');
 const PrivacyPage = lazyNamed(() => import('../views/pages/privacy.page.jsx'), 'PrivacyPage');
@@ -101,6 +102,7 @@ export function AppRoutes() {
           path={ROUTE_PATHS.HARDWARE_TESTER}
           element={withRouteSuspense(<HardwareTesterPage />)}
         />
+        <Route path={ROUTE_PATHS.PLAY_GAME} element={withRouteSuspense(<PlayGamePage />)} />
         <Route path={ROUTE_PATHS.ACCOUNT} element={withRouteSuspense(<AccountPage />)} />
         <Route
           path={ROUTE_PATHS.ACCOUNT_ORDERS}

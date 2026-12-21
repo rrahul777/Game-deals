@@ -40,6 +40,7 @@ export function MobileMenuDrawer({ isOpen, onClose }) {
     { to: ROUTE_PATHS.CATEGORIES, label: 'All Categories' },
     { to: ROUTE_PATHS.BRANDS, label: 'Explore Brands' },
     { to: ROUTE_PATHS.COMPARE, label: 'Compare Gear' },
+    { to: ROUTE_PATHS.PLAY_GAME, label: 'Play Free Games' },
     ...(FEATURE_FLAGS.ENABLE_STOREFRONT_ACCOUNT
       ? [
           { to: ROUTE_PATHS.ACCOUNT, label: 'Account & Orders' },

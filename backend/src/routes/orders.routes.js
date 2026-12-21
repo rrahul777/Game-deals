@@ -12,6 +12,7 @@ import {
 } from '../middleware/auth.middleware.js';
 import { OrderModel } from '../models/order.model.js';
 import { ProductModel } from '../models/product.model.js';
+import { buildInitialOrderGameKeys } from '../utils/game-keys.util.js';
 import {
   getSmtpStatusSummary,
   sendCustomerOrderCopyEmail,
@@ -157,6 +158,7 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
     const freeGames = Array.isArray(body.freeGames) ? body.freeGames : [];
     const deliveryZone =
       body.deliveryZone === 'outside-valley' ? 'outside-valley' : 'inside-valley';
+    const gameKeys = buildInitialOrderGameKeys(freeGames);
 
     if (
       !EMAIL_PATTERN.test(email) ||
@@ -279,6 +281,7 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
       couponCode: verifiedPricing.validCoupon,
       items: sanitizedItems,
       freeGames,
+      gameKeys,
       pricing: {
         subtotal: verifiedPricing.subtotal,
         discount: verifiedPricing.discount,
@@ -311,6 +314,85 @@ ordersRouter.post('/', attachOptionalUser, async (req, res, next) => {
     invalidateAdminBootstrapCache();
 
     res.status(201).json({ order: created.toJSON() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * Verifies a store-issued game unlock key before allowing a customer to play on `/play`.
+ * Keys remain locked until the store owner sends/activates them in `/admin`.
+ */
+ordersRouter.post('/game-keys/verify', async (req, res, next) => {
+  try {
+    const normalizedKey = String(req.body?.key || '')
+      .trim()
+      .toUpperCase();
+
+    if (!normalizedKey || normalizedKey.length < 6) {
+      res.status(400).json({
+        error: 'Please enter a valid game key code.',
+        code: 'KEY_INVALID',
+      });
+      return;
+    }
+
+    const order = await OrderModel.findOne({ 'gameKeys.keyCode': normalizedKey });
+    if (!order) {
+      res.status(404).json({
+        error: 'Game key not found. Please check the key sent by the store owner.',
+        code: 'KEY_NOT_FOUND',
+      });
+      return;
+    }
+
+    const keyEntry = (order.gameKeys || []).find(
+      (k) => String(k?.keyCode || '').toUpperCase() === normalizedKey
+    );
+    if (!keyEntry) {
+      res.status(404).json({
+        error: 'Game key not found. Please check the key sent by the store owner.',
+        code: 'KEY_NOT_FOUND',
+      });
+      return;
+    }
+
+    if (keyEntry.status === 'pending') {
+      res.status(403).json({
+        error:
+          'This key belongs to your order, but the store owner has not sent or activated it yet.',
+        code: 'KEY_PENDING_OWNER_SEND',
+        orderNumber: order.orderNumber,
+        gameTitle: keyEntry.title,
+      });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    keyEntry.status = 'redeemed';
+    keyEntry.redeemedAt = keyEntry.redeemedAt || now;
+    keyEntry.playCount = Math.max(0, Number(keyEntry.playCount) || 0) + 1;
+    await order.save();
+    invalidateAdminBootstrapCache();
+
+    res.json({
+      ok: true,
+      game: {
+        gameId: keyEntry.gameId,
+        title: keyEntry.title,
+        platform: keyEntry.platform,
+        genre: keyEntry.genre,
+        coverImage: keyEntry.coverImage,
+        accentColor: keyEntry.accentColor,
+        regularPrice: keyEntry.regularPrice,
+        keyCode: keyEntry.keyCode,
+        orderNumber: order.orderNumber,
+        status: keyEntry.status,
+        sentAt: keyEntry.sentAt,
+        redeemedAt: keyEntry.redeemedAt,
+        playCount: keyEntry.playCount,
+      },
+    });
   } catch (err) {
     next(err);
   }

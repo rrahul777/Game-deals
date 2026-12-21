@@ -176,9 +176,18 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
             </div>
             <p className="text-xs text-text-muted">
               Your unlocked digital game {freeGamesList.length > 1 ? 'keys are' : 'key is'} attached
-              to this order at NPR 0 — our store team will send{' '}
-              {freeGamesList.length > 1 ? 'them' : 'it'} directly to your email/phone.
+              to this order at NPR 0 — once our store owner sends your key via email/WhatsApp, enter
+              it on our <strong className="text-text">/play</strong> portal to unlock &amp; play in
+              your browser!
             </p>
+            <div className="pt-1">
+              <Link to={ROUTE_PATHS.PLAY_GAME} onClick={onStartNewOrder}>
+                <Button size="sm" variant="secondary">
+                  <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Open Play Portal (/play)
+                </Button>
+              </Link>
+            </div>
           </div>
         )}
 

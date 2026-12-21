@@ -134,6 +134,11 @@ export function SiteFooter() {
             </h3>
             <ul className="space-y-2.5 text-sm text-text-muted">
               <li>
+                <Link to={ROUTE_PATHS.PLAY_GAME} className="hover:text-text">
+                  Play Free Games
+                </Link>
+              </li>
+              <li>
                 <Link to={ROUTE_PATHS.HARDWARE_TESTER} className="hover:text-text">
                   Hardware Tester
                 </Link>

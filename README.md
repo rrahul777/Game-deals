@@ -37,7 +37,10 @@
 - **Interactive Storefront Experience:**
   - **Signature Plasma + Ember Theme (Dark default / Light):** Pre-paint anti-flash bootstrap and single-frame theme switching.
   - **Nepal E-Commerce Pricing & 77-District Checkout:** Pricing formatted in `NPR`, NTC/Ncell mobile validation, promo coupons (`HEX10`, `GG500`), Inside vs. Outside Kathmandu Valley rules, and prefilled WhatsApp checkout links.
-  - **Spend & Unlock Free Digital Games:** 3 NPR tiers across 22 digital titles (`2,500+`, `5,000+`, `10,000+`), 5-step guided tour, instant Hollow Knight test preview, and confetti feedback.
+  - **Spend & Unlock Free Digital Games & `/play` Browser Play Portal:** 3 NPR tiers across 22 digital titles (`2,500+`, `5,000+`, `10,000+`), 5-step guided tour, instant Hollow Knight test preview, confetti feedback, and owner-controlled key activation:
+    - Orders with claimed free games generate unique `gameKeys` (`GD-XXXX-XXXXXX`, initially `pending`) stored in MongoDB ([`backend/src/utils/game-keys.util.js`](backend/src/utils/game-keys.util.js)).
+    - In **`/admin` -> Orders & Customers**, the store owner sees each game key, can **`Copy Key`** for WhatsApp/manual sharing, or click **`Send All Game Keys to Customer`** (`POST /api/admin/orders/:orderNumber/send-game-keys`) to activate keys and email `/play?key=...` links via Nodemailer.
+    - Customers visit **`/play`** ([`PlayGamePage`](frontend/src/views/pages/play-game.page.jsx)), paste the owner-sent key (`POST /api/orders/game-keys/verify`, blocking `'pending'` keys with `403`), and play interactive 60fps HTML5 `<canvas>` editions across 4 modes (`Action Arena`, `Turbo Pursuit`, `Platform Quest`, `Reflex Striker`) with keyboard & touch controls and saved high scores.
   - **Interactive Browser Test Gear & Product Comparison:** 104-key ANSI Keyboard tester, pointer-trail Mouse + rolling Hz tester, Gamepad API Controller tester, Stereo Audio speaker tester, and 2–3 product side-by-side spec comparison.
 
 ---
@@ -162,9 +165,31 @@ npm run dev
 | `npm run backend:dev` | Launches `backend/` Nodemon dev server (`http://localhost:5000`) |
 | `npm run backend` | Starts `backend/` in standard Node mode (`node src/index.js`) |
 | `npm run backend:seed` | Seeds MongoDB Atlas collections + admin account |
-| `npm run backend:test` | Runs backend `node --test` suite (`25` tests passing) |
-| `npm test` | Runs frontend Vitest + RTL suite (`25` test files, `100` tests passing) |
+| `npm run backend:test` | Runs backend `node --test` suite (`27` tests passing) |
+| `npm test` | Runs frontend Vitest + RTL suite (`26` test files, `104` tests passing) |
 | `npm run lint` | Runs ESLint across both `frontend/` and `backend/` |
 | `npm run build` | Builds optimized production bundle in `frontend/dist/` |
 | `npm run preview` | Serves the compiled `frontend/dist/` bundle locally |
 | `npm run format:check` | Checks Prettier formatting across `frontend/src/` |
+
+---
+
+## Production Deployment Guide (Vercel + Render / Railway + MongoDB Atlas)
+
+1. **MongoDB Atlas:** Create a cluster, copy the SRV connection string (`MONGODB_URI`), and allow your backend host IP (or `0.0.0.0/0` for dynamic managed cloud hosts) in **Atlas Network Access**.
+2. **Backend (`backend/` on Render / Railway / Node 20+ Host):**
+   - Set **Root Directory** to `backend`, **Build Command** to `npm install`, and **Start Command** to `npm start`. (`app.set('trust proxy', 1)` is enabled in `security.middleware.js`.)
+   - Configure required environment variables:
+     - `NODE_ENV=production`
+     - `MONGODB_URI=<your-atlas-uri>`
+     - `JWT_SECRET=<custom random string, minimum 24 characters required in production>`
+     - `CLIENT_ORIGIN=https://<your-vercel-domain>`
+     - `STORE_BASE_URL=https://<your-vercel-domain>`
+     - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+     - `PAYMENT_MODE=setup`
+     - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL`, `OWNER_NOTIFICATION_EMAIL`, `SMTP_SEND_CUSTOMER_COPY=false`
+   - Run the seed script once against your Atlas DB (`npm run backend:seed` locally with production `MONGODB_URI`, or `npm run seed` inside the deployed `backend/` shell).
+3. **Frontend (`frontend/` on Vercel — SPA rewrites preconfigured in [`frontend/vercel.json`](frontend/vercel.json)):**
+   - Set **Root Directory** to `frontend`, **Framework Preset** to `Vite` (`npm run build` -> `dist`).
+   - Add environment variable **`VITE_API_URL`** set to your live backend URL (for example `https://your-backend.onrender.com`, no trailing slash).
+   - Deploy cleanly — React Router routes (`/play`, `/admin`, `/checkout`, etc.) automatically rewrite to `/index.html`.

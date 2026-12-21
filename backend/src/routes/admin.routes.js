@@ -17,8 +17,10 @@ import { OrderModel } from '../models/order.model.js';
 import { ProductModel } from '../models/product.model.js';
 import { PromoConfigModel } from '../models/promo-config.model.js';
 import { importAndOptimizeImageUrl } from '../utils/image-optimizer.util.js';
+import { ensureOrderGameKeys } from '../utils/game-keys.util.js';
 import {
   getSmtpStatusSummary,
+  sendCustomerGameKeysEmail,
   sendOrderNotificationEmail,
   sendTestNotificationEmail,
 } from '../utils/mailer.util.js';
@@ -1247,6 +1249,67 @@ adminRouter.post('/orders/:orderNumber/resend-email', async (req, res, next) => 
     res.json({
       ok: true,
       order: order.toJSON(),
+      emailResult,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ==========================================================================
+   Free Digital Game Key Generation, Activation & Email Delivery to Customer
+   ========================================================================== */
+adminRouter.post('/orders/:orderNumber/send-game-keys', async (req, res, next) => {
+  try {
+    const order = await OrderModel.findOne({ orderNumber: req.params.orderNumber });
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+
+    ensureOrderGameKeys(order);
+    const allKeys = Array.isArray(order.gameKeys) ? order.gameKeys : [];
+    if (allKeys.length === 0) {
+      res.status(400).json({ error: 'This order does not have any claimed free digital games.' });
+      return;
+    }
+
+    const targetGameId = typeof req.body?.gameId === 'string' ? req.body.gameId.trim() : '';
+    const targetKeys = targetGameId
+      ? allKeys.filter((k) => k.gameId === targetGameId)
+      : allKeys;
+
+    if (targetKeys.length === 0) {
+      res.status(404).json({ error: 'Requested free game key not found on this order.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    for (const entry of targetKeys) {
+      if (entry.status !== 'redeemed') {
+        entry.status = 'sent';
+      }
+      entry.sentAt = entry.sentAt || now;
+    }
+
+    if (order.adminViewed !== true) {
+      order.adminViewed = true;
+      order.adminViewedAt = now;
+    }
+
+    await order.save();
+    invalidateAdminBootstrapCache();
+
+    const toEmail = typeof req.body?.toEmail === 'string' ? req.body.toEmail.trim() : '';
+    const emailResult = await sendCustomerGameKeysEmail(order.toJSON(), {
+      keysToSend: targetKeys,
+      toEmail,
+    });
+
+    res.json({
+      ok: true,
+      order: order.toJSON(),
+      keysSent: targetKeys,
       emailResult,
     });
   } catch (err) {

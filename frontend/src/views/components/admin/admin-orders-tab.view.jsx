@@ -6,9 +6,11 @@
  */
 
 import {
+  Copy,
   CreditCard,
   Gamepad2,
   Gift,
+  KeyRound,
   Mail,
   MapPin,
   Package,
@@ -22,6 +24,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useToastController } from '../../../controllers/toast.controller.js';
 import {
   resendAdminOrderEmail,
+  sendAdminOrderGameKeys,
   updateAdminOrderStatus,
 } from '../../../services/admin.service.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
@@ -87,6 +90,7 @@ export function AdminOrdersTab({
   const [localViewedOrderNumbers, setLocalViewedOrderNumbers] = useState([]);
   const [savingOrder, setSavingOrder] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
+  const [sendingKeyTarget, setSendingKeyTarget] = useState('');
   const showToast = useToastController((s) => s.showToast);
 
   const localViewedSet = useMemo(() => new Set(localViewedOrderNumbers), [localViewedOrderNumbers]);
@@ -235,6 +239,41 @@ export function AdminOrdersTab({
       showToast({ message: err?.message || 'Could not send order email.', type: 'error' });
     } finally {
       setResendingEmail(false);
+    }
+  };
+
+  const handleCopyGameKey = async (keyCode) => {
+    const code = String(keyCode || '').trim();
+    if (!code) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      }
+      showToast({ message: `Copied key ${code}`, type: 'success' });
+    } catch {
+      showToast({ message: `Key: ${code}`, type: 'info' });
+    }
+  };
+
+  const handleSendGameKeys = async (orderNumber, gameId = '') => {
+    const targetKey = `${orderNumber}:${gameId || 'ALL'}`;
+    setSendingKeyTarget(targetKey);
+    try {
+      const res = await sendAdminOrderGameKeys(orderNumber, { gameId });
+      markOrdersAsViewed([orderNumber]);
+      const sentCount = Array.isArray(res?.keysSent) ? res.keysSent.length : 1;
+      const emailSent = res?.emailResult?.status === 'sent';
+      showToast({
+        message: emailSent
+          ? `Sent ${sentCount} game key${sentCount > 1 ? 's' : ''} to ${res?.emailResult?.recipient || 'customer'}!`
+          : `Activated ${sentCount} game key${sentCount > 1 ? 's' : ''} for /play! Copy & share via WhatsApp/email if SMTP is off.`,
+        type: 'success',
+      });
+      await onRefresh();
+    } catch (err) {
+      showToast({ message: err?.message || 'Could not send free game key(s).', type: 'error' });
+    } finally {
+      setSendingKeyTarget('');
     }
   };
 
@@ -611,7 +650,18 @@ export function AdminOrdersTab({
                   const freeGamesList = Array.isArray(activeOrder.freeGames)
                     ? activeOrder.freeGames
                     : [];
+                  const orderGameKeys = Array.isArray(activeOrder.gameKeys)
+                    ? activeOrder.gameKeys
+                    : [];
                   const hasFreeGames = freeGamesList.length > 0;
+                  const allKeysAlreadySent =
+                    hasFreeGames &&
+                    freeGamesList.every((fg) => {
+                      const k = orderGameKeys.find(
+                        (entry) => entry?.gameId === fg?.id || entry?.title === fg?.title
+                      );
+                      return k?.status === 'sent' || k?.status === 'redeemed';
+                    });
                   return (
                     <div
                       className={`rounded-card border p-3.5 text-xs ${
@@ -630,12 +680,35 @@ export function AdminOrdersTab({
                             ? `YES — Customer Claimed ${freeGamesList.length} Free Digital Game${freeGamesList.length > 1 ? 's' : ''}`
                             : 'NO — Customer Did Not Claim a Free Game'}
                         </span>
-                        <Badge tone={hasFreeGames ? 'success' : 'neutral'}>
-                          {hasFreeGames
-                            ? `${freeGamesList.length} Free Game${freeGamesList.length > 1 ? 's' : ''} (NPR 0)`
-                            : '0 Free Games'}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone={hasFreeGames ? 'success' : 'neutral'}>
+                            {hasFreeGames
+                              ? `${freeGamesList.length} Free Game${freeGamesList.length > 1 ? 's' : ''} (NPR 0)`
+                              : '0 Free Games'}
+                          </Badge>
+                          {hasFreeGames && (
+                            <Button
+                              size="sm"
+                              variant={allKeysAlreadySent ? 'secondary' : 'primary'}
+                              isLoading={sendingKeyTarget === `${activeOrder.orderNumber}:ALL`}
+                              onClick={() => handleSendGameKeys(activeOrder.orderNumber)}
+                            >
+                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                              {allKeysAlreadySent
+                                ? 'Resend Game Keys to Customer'
+                                : 'Send All Game Keys to Customer'}
+                            </Button>
+                          )}
+                        </div>
                       </div>
+                      {hasFreeGames && (
+                        <p className="mt-1.5 text-[11px] text-text-muted">
+                          Click <strong className="text-text">Send All Game Keys to Customer</strong>{' '}
+                          to activate &amp; email playable keys for{' '}
+                          <span className="font-mono text-text">/play</span>. Until sent, customer keys
+                          stay locked.
+                        </p>
+                      )}
                       {activeOrder.emailNotification?.recipient && (
                         <p className="mt-1.5 text-[11px] text-text-muted">
                           Owner notification target:{' '}
@@ -682,22 +755,90 @@ export function AdminOrdersTab({
                       ))}
 
                     {Array.isArray(activeOrder.freeGames) &&
-                      activeOrder.freeGames.map((game) => (
-                        <li
-                          key={game.id}
-                          className="flex items-center justify-between gap-2 rounded-control border border-success/35 bg-success/5 px-3 py-2"
-                        >
-                          <span className="inline-flex items-center gap-2 text-xs text-text">
-                            <Gift className="h-3.5 w-3.5 text-success-text" aria-hidden="true" />
-                            <span>
-                              {game.title} ({game.platform})
-                            </span>
-                          </span>
-                          <span className="font-mono text-xs font-bold text-success-text">
-                            FREE (Worth {formatPrice(game.regularPrice)})
-                          </span>
-                        </li>
-                      ))}
+                      activeOrder.freeGames.map((game) => {
+                        const matchedKey = Array.isArray(activeOrder.gameKeys)
+                          ? activeOrder.gameKeys.find(
+                              (k) => k?.gameId === game.id || k?.title === game.title
+                            )
+                          : null;
+                        const isSentOrRedeemed =
+                          matchedKey?.status === 'sent' || matchedKey?.status === 'redeemed';
+                        return (
+                          <li
+                            key={game.id}
+                            className="space-y-2 rounded-control border border-success/35 bg-success/5 px-3 py-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-2 text-xs font-medium text-text">
+                                <Gift className="h-3.5 w-3.5 text-success-text" aria-hidden="true" />
+                                <span>
+                                  {game.title} ({game.platform})
+                                </span>
+                              </span>
+                              <span className="font-mono text-xs font-bold text-success-text">
+                                FREE (Worth {formatPrice(game.regularPrice)})
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-success/20 pt-2 text-[11px]">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {matchedKey?.keyCode ? (
+                                  <span className="inline-flex items-center gap-1 rounded border border-border bg-surface px-2 py-0.5 font-mono font-bold text-text">
+                                    <KeyRound
+                                      className="h-3 w-3 text-signal-text"
+                                      aria-hidden="true"
+                                    />
+                                    {matchedKey.keyCode}
+                                  </span>
+                                ) : (
+                                  <span className="text-text-muted">Key generated on Send</span>
+                                )}
+                                <Badge
+                                  tone={
+                                    matchedKey?.status === 'redeemed'
+                                      ? 'signal'
+                                      : matchedKey?.status === 'sent'
+                                        ? 'success'
+                                        : 'warning'
+                                  }
+                                >
+                                  {matchedKey?.status === 'redeemed'
+                                    ? `Redeemed · Played ${matchedKey.playCount || 1}x`
+                                    : matchedKey?.status === 'sent'
+                                      ? 'Sent to Customer'
+                                      : 'Waiting Owner Send'}
+                                </Badge>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                {matchedKey?.keyCode && (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={() => handleCopyGameKey(matchedKey.keyCode)}
+                                  >
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                    Copy Key
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant={isSentOrRedeemed ? 'secondary' : 'primary'}
+                                  isLoading={
+                                    sendingKeyTarget === `${activeOrder.orderNumber}:${game.id}`
+                                  }
+                                  onClick={() =>
+                                    handleSendGameKeys(activeOrder.orderNumber, game.id)
+                                  }
+                                >
+                                  <Send className="h-3 w-3" aria-hidden="true" />
+                                  {isSentOrRedeemed ? 'Resend Key' : 'Send Key'}
+                                </Button>
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
                   </ul>
                 </div>
 
