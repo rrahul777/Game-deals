@@ -25,8 +25,8 @@ import { Button } from '../common/button.view.jsx';
 const INTRO_SECTIONS = [
   { id: 'intro-overview', label: '1. What You Get', Icon: Gift },
   { id: 'intro-tiers', label: '2. Spend Levels', Icon: Sparkles },
-  { id: 'intro-pick-games', label: '3. How to Pick & Swap', Icon: Gamepad2 },
-  { id: 'intro-checkout', label: '4. Owner Key & Play (/play)', Icon: ShieldCheck },
+  { id: 'intro-pick-games', label: '3. How to Pick', Icon: Gamepad2 },
+  { id: 'intro-checkout', label: '4. Get Key & Play', Icon: ShieldCheck },
 ];
 
 /**
@@ -104,7 +104,7 @@ export function LineupIntroModal() {
                   Spend &amp; Unlock Free Digital Games
                 </h2>
                 <p className="text-xs text-text-muted">
-                  Read these simple steps, tick the box below, and click Next to browse free games.
+                  Read these 4 easy steps, tick the box below, and click Next to see the free games.
                 </p>
               </div>
               <button
@@ -161,9 +161,9 @@ export function LineupIntroModal() {
                     1. What You Get
                   </h3>
                   <p className="text-xs sm:text-sm">
-                    When you shop for gaming gear at GAME DEALS, your cart automatically unlocks{' '}
-                    <strong className="font-mono text-success-text">FREE Digital Games (NPR 0)</strong>{' '}
-                    across Steam, Epic Games, PS5, and Xbox digital titles!
+                    When you buy gaming gear on GAME DEALS, you can pick{' '}
+                    <strong className="font-mono text-success-text">FREE Games (NPR 0)</strong> — and
+                    even play them right on this website once our owner sends your game key!
                   </p>
                 </section>
 
@@ -173,28 +173,28 @@ export function LineupIntroModal() {
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
                     <Sparkles className="h-4 w-4 text-signal-text" aria-hidden="true" />
-                    2. Spend Levels &amp; Free Game Budgets
+                    2. How Much to Spend
                   </h3>
                   <div className="grid gap-2 text-xs sm:grid-cols-3">
                     <div className="rounded-control border border-border bg-surface p-3">
                       <p className="font-mono font-bold text-primary-text">NPR 2,500+</p>
-                      <p className="mt-1 font-semibold text-text">Tier 1</p>
-                      <p className="mt-0.5">Choose 1 Free Game priced up to Rs. 600</p>
+                      <p className="mt-1 font-semibold text-text">Level 1</p>
+                      <p className="mt-0.5">Pick 1 free game worth up to Rs. 600</p>
                     </div>
                     <div className="rounded-control border border-border bg-surface p-3">
                       <p className="font-mono font-bold text-signal-text">NPR 5,000+</p>
-                      <p className="mt-1 font-semibold text-text">Tier 2</p>
-                      <p className="mt-0.5">Mix 1 or more Free Games up to Rs. 2,000 total</p>
+                      <p className="mt-1 font-semibold text-text">Level 2</p>
+                      <p className="mt-0.5">Pick 1 or more free games worth up to Rs. 2,000</p>
                     </div>
                     <div className="rounded-control border border-border bg-surface p-3">
                       <p className="font-mono font-bold text-accent-text">NPR 10,000+</p>
-                      <p className="mt-1 font-semibold text-text">Tier 3</p>
-                      <p className="mt-0.5">Mix Free Games from any tier up to Rs. 3,500</p>
+                      <p className="mt-1 font-semibold text-text">Level 3</p>
+                      <p className="mt-0.5">Pick any free games worth up to Rs. 3,500</p>
                     </div>
                   </div>
                   <p className="text-xs">
-                    If you remove gear from your cart and your subtotal drops, higher-tier games are
-                    adjusted automatically to match your remaining spend level.
+                    If you remove items from your cart, your free games update automatically to
+                    match your cart total.
                   </p>
                 </section>
 
@@ -204,17 +204,17 @@ export function LineupIntroModal() {
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
                     <Gamepad2 className="h-4 w-4 text-accent-text" aria-hidden="true" />
-                    3. How to Pick &amp; Swap Free Games
+                    3. How to Pick &amp; Change Games
                   </h3>
                   <ul className="list-disc space-y-1 pl-5 text-xs sm:text-sm">
                     <li>
                       Click <strong className="text-text">Select Free Game</strong> on any unlocked
-                      title in the Free Game Vault to add it to your cart at{' '}
+                      game to add it to your cart for{' '}
                       <strong className="font-mono text-success-text">NPR 0</strong>.
                     </li>
                     <li>
-                      On <strong className="text-text">Tier 2 &amp; Tier 3</strong>, combine
-                      multiple digital games as long as their total value stays within your budget.
+                      On <strong className="text-text">Level 2 &amp; Level 3</strong>, you can add
+                      more than one game as long as the total fits your limit.
                     </li>
                     <li className="flex items-start gap-1.5">
                       <RefreshCw
@@ -222,9 +222,8 @@ export function LineupIntroModal() {
                         aria-hidden="true"
                       />
                       <span>
-                        Changed your mind? Click <strong className="text-text">Change / Swap</strong>{' '}
-                        or <strong className="text-text">Remove</strong> anytime in your Cart or
-                        Checkout summary.
+                        Want another game? Click <strong className="text-text">Swap</strong> or{' '}
+                        <strong className="text-text">Remove</strong> anytime before checkout.
                       </span>
                     </li>
                   </ul>
@@ -236,24 +235,24 @@ export function LineupIntroModal() {
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
                     <ShieldCheck className="h-4 w-4 text-success-text" aria-hidden="true" />
-                    4. Owner Sends Key &amp; Play in Browser (/play)
+                    4. How to Get Your Key &amp; Play
                   </h3>
                   <ol className="list-decimal space-y-1 pl-5 text-xs sm:text-sm">
                     <li>
-                      Fill in your details on <strong className="text-text">Checkout</strong> and
-                      click <strong className="text-text">REVIEW ORDER</strong>. A unique key (
-                      <span className="font-mono text-text">GD-...</span>) is created in{' '}
-                      <strong className="text-text">locked</strong> status until verified.
+                      Fill in your delivery details on <strong className="text-text">Checkout</strong>{' '}
+                      and click <strong className="text-text">REVIEW ORDER</strong>. Your order
+                      creates a private game key.
                     </li>
                     <li>
-                      The store owner sees your claimed game in Admin and clicks{' '}
-                      <strong className="text-text">Send Key</strong> to activate &amp; send your
-                      key via Email or WhatsApp.
+                      Wait for the store owner to send your game key to your{' '}
+                      <strong className="text-text">Email</strong> or{' '}
+                      <strong className="text-text">WhatsApp</strong>.
                     </li>
                     <li>
-                      Open <strong className="text-text">Play Games (/play)</strong>, paste your
-                      key, and click <strong className="text-text">Start Game</strong> to play
-                      directly inside your browser!
+                      Open <strong className="text-text">Play Games (/play)</strong> in the top
+                      menu, paste your key, click{' '}
+                      <strong className="text-text">Unlock &amp; Play Game</strong>, and start
+                      playing!
                     </li>
                   </ol>
                 </section>

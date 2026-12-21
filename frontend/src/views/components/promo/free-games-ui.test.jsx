@@ -343,7 +343,7 @@ describe('Free Games UI Components', () => {
     for (let step = 0; step < 4; step += 1) {
       fireEvent.click(within(tourRegion).getByRole('button', { name: /^Next$/i }));
     }
-    expect(within(tourRegion).getByText(/Owner Sends Key -> Play on \/play/i)).toBeInTheDocument();
+    expect(within(tourRegion).getByText(/Get Owner Key & Play Game/i)).toBeInTheDocument();
     fireEvent.click(within(tourRegion).getByRole('button', { name: /^Done$/i }));
 
     const selectBtns = screen.getAllByRole('button', { name: /Select Free Game/i });

@@ -37,17 +37,17 @@ const PROMO_BANNER_TOUR_STEPS = [
   {
     target: 'banner',
     title: 'Step 1: Spend & Unlock Free Games',
-    body: 'Add gaming gear worth NPR 2,500+ (up to Rs. 600), 5,000+ (up to Rs. 2,000), or 10,000+ (up to Rs. 3,500) to unlock free games.',
+    body: 'Buy gaming gear worth NPR 2,500+ (Rs. 600), 5,000+ (Rs. 2,000), or 10,000+ (Rs. 3,500) to get free games.',
   },
   {
     target: 'select-free-game',
     title: 'How to Use "Select Free Game"',
-    body: 'Click "Select Free Game" to pick unlocked games at NPR 0. After checkout, our owner sends your key so you can enter it on /play and play right in your browser.',
+    body: 'Click "Select Free Game" to pick free games for NPR 0. After your order, the store owner sends you a key so you can open Play Games (/play) and play!',
   },
   {
     target: 'tiers',
     title: 'Track Your Unlocked Spend Tier',
-    body: 'Click any Tier card below to claim free games for your spend level, or open Play Games (/play) once the owner sends your key.',
+    body: 'Click any Tier card below to see free games you can get, or open Play Games (/play) when you get your key.',
   },
 ];
 

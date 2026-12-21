@@ -41,28 +41,28 @@ const TIER_TABS = [
 const GUIDED_TOUR_STEPS = [
   {
     target: 'header',
-    title: 'Your Progress & Budget',
-    body: 'Check your cart gear spend and see how much free game budget (NPR 0 reward) you have unlocked.',
+    title: 'See Your Cart Total',
+    body: 'Look here to see how much gear is in your cart and how many free games you can pick.',
   },
   {
     target: 'tiersGuide',
-    title: '1. How to Obtain Free Games',
-    body: 'Add gear worth NPR 2,500+ (Tier 1), NPR 5,000+ (Tier 2), or NPR 10,000+ (Tier 3) to unlock free games — or test Hollow Knight anytime.',
+    title: '1. How to Get Free Games',
+    body: 'Buy gear worth NPR 2,500+, 5,000+, or 10,000+ to unlock free games — or click above to test Hollow Knight free.',
   },
   {
     target: 'tabs',
-    title: '2. Search & Filter Your Budget',
-    body: 'Search by title, genre, or platform, or filter tiers: NPR 2,500+ (1 game up to Rs. 600), NPR 5,000+ (up to Rs. 2,000), NPR 10,000+ (up to Rs. 3,500).',
+    title: '2. Search or Pick a Level',
+    body: 'Search any game by name, or filter by level: Rs. 2,500+ (up to Rs. 600), Rs. 5,000+ (up to Rs. 2,000), or Rs. 10,000+ (up to Rs. 3,500).',
   },
   {
     target: 'grid',
-    title: '3. Claim Free Games at NPR 0',
-    body: 'Tap "Select Free Game" on unlocked cards to claim them at NPR 0. On Tier 2 & 3, mix multiple picks within your budget.',
+    title: '3. Add Your Free Game (NPR 0)',
+    body: 'Click "Select Free Game" on any unlocked game to add it to your cart for NPR 0.',
   },
   {
     target: 'footer',
-    title: '4. Owner Sends Key -> Play on /play',
-    body: 'Place your order at checkout to generate a locked key. Once the store owner sends your key (via Email or WhatsApp), open Play Games (/play) or click "Have a Key? Play Now" to unlock and play in-browser!',
+    title: '4. Get Owner Key & Play Game',
+    body: 'Place your order at checkout. Once the store owner sends your key on email or WhatsApp, click "Have a Key? Play Now" (/play) to unlock and play!',
   },
 ];
 
