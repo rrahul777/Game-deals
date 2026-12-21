@@ -338,9 +338,13 @@ describe('Free Games UI Components', () => {
     expect(screen.queryByRole('button', { name: /Guided Tour/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Select Free Game/i }));
 
-    expect(screen.getByRole('region', { name: /Interactive Guided Tour/i })).toBeInTheDocument();
-    expect(screen.getByText('1 of 5')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    const tourRegion = screen.getByRole('region', { name: /Interactive Guided Tour/i });
+    expect(within(tourRegion).getByText('1 of 5')).toBeInTheDocument();
+    for (let step = 0; step < 4; step += 1) {
+      fireEvent.click(within(tourRegion).getByRole('button', { name: /^Next$/i }));
+    }
+    expect(within(tourRegion).getByText(/Owner Sends Key -> Play on \/play/i)).toBeInTheDocument();
+    fireEvent.click(within(tourRegion).getByRole('button', { name: /^Done$/i }));
 
     const selectBtns = screen.getAllByRole('button', { name: /Select Free Game/i });
     fireEvent.click(selectBtns[selectBtns.length - 1]);

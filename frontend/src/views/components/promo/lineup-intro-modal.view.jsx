@@ -26,7 +26,7 @@ const INTRO_SECTIONS = [
   { id: 'intro-overview', label: '1. What You Get', Icon: Gift },
   { id: 'intro-tiers', label: '2. Spend Levels', Icon: Sparkles },
   { id: 'intro-pick-games', label: '3. How to Pick & Swap', Icon: Gamepad2 },
-  { id: 'intro-checkout', label: '4. Delivery After Order', Icon: ShieldCheck },
+  { id: 'intro-checkout', label: '4. Owner Key & Play (/play)', Icon: ShieldCheck },
 ];
 
 /**
@@ -236,13 +236,26 @@ export function LineupIntroModal() {
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
                     <ShieldCheck className="h-4 w-4 text-success-text" aria-hidden="true" />
-                    4. Delivery After Checkout
+                    4. Owner Sends Key &amp; Play in Browser (/play)
                   </h3>
-                  <p className="text-xs sm:text-sm">
-                    Fill out your details on the <strong className="text-text">Checkout</strong>{' '}
-                    page and click <strong className="text-text">REVIEW ORDER</strong>. Your claimed
-                    free digital game keys are attached directly to your confirmed order at NPR 0!
-                  </p>
+                  <ol className="list-decimal space-y-1 pl-5 text-xs sm:text-sm">
+                    <li>
+                      Fill in your details on <strong className="text-text">Checkout</strong> and
+                      click <strong className="text-text">REVIEW ORDER</strong>. A unique key (
+                      <span className="font-mono text-text">GD-...</span>) is created in{' '}
+                      <strong className="text-text">locked</strong> status until verified.
+                    </li>
+                    <li>
+                      The store owner sees your claimed game in Admin and clicks{' '}
+                      <strong className="text-text">Send Key</strong> to activate &amp; send your
+                      key via Email or WhatsApp.
+                    </li>
+                    <li>
+                      Open <strong className="text-text">Play Games (/play)</strong>, paste your
+                      key, and click <strong className="text-text">Start Game</strong> to play
+                      directly inside your browser!
+                    </li>
+                  </ol>
                 </section>
               </div>
             </div>

@@ -77,8 +77,8 @@ const ADMIN_FIRST_VISIT_TOUR_STEPS = [
   {
     tab: 'orders',
     target: 'admin-orders-toolbar',
-    title: '5. Orders, Customers & Free Game Claims',
-    body: 'Inspect all orders or filter "By Specific Person" to check customer details, claimed Free Digital Games, and update order or payment status.',
+    title: '5. Orders, Free Games & Send Game Keys',
+    body: 'Inspect customer orders and claimed Free Digital Games, then click "Send All Game Keys to Customer" (or "Send Key" / "Copy Key") so customers can unlock and play on /play.',
   },
   {
     tab: 'products',

@@ -37,17 +37,17 @@ const PROMO_BANNER_TOUR_STEPS = [
   {
     target: 'banner',
     title: 'Step 1: Spend & Unlock Free Games',
-    body: 'Buy gaming gear and unlock digital PC & console games automatically: Spend 2,500+ (Rs. 600), 5,000+ (Rs. 2,000), or 10,000+ (Rs. 3,500).',
+    body: 'Add gaming gear worth NPR 2,500+ (up to Rs. 600), 5,000+ (up to Rs. 2,000), or 10,000+ (up to Rs. 3,500) to unlock free games.',
   },
   {
     target: 'select-free-game',
     title: 'How to Use "Select Free Game"',
-    body: 'Click "Select Free Game" to search 22 digital titles by name, genre, or platform and add unlocked free games to your order at NPR 0.',
+    body: 'Click "Select Free Game" to pick unlocked games at NPR 0. After checkout, our owner sends your key so you can enter it on /play and play right in your browser.',
   },
   {
     target: 'tiers',
     title: 'Track Your Unlocked Spend Tier',
-    body: 'Click any Tier card below to browse eligible free games for that spend budget right away.',
+    body: 'Click any Tier card below to claim free games for your spend level, or open Play Games (/play) once the owner sends your key.',
   },
 ];
 

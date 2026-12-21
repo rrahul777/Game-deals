@@ -42,27 +42,27 @@ const GUIDED_TOUR_STEPS = [
   {
     target: 'header',
     title: 'Your Progress & Budget',
-    body: 'See how much gear is in your cart and your unlocked free game tier or NPR budget.',
+    body: 'Check your cart gear spend and see how much free game budget (NPR 0 reward) you have unlocked.',
   },
   {
     target: 'tiersGuide',
-    title: 'How Free Games Unlock',
-    body: 'Spend NPR 2,500+ (Tier 1), NPR 5,000+ (Tier 2), or NPR 10,000+ (Tier 3) to unlock free digital games at NPR 0 — or test Hollow Knight anytime!',
+    title: '1. How to Obtain Free Games',
+    body: 'Add gear worth NPR 2,500+ (Tier 1), NPR 5,000+ (Tier 2), or NPR 10,000+ (Tier 3) to unlock free games — or test Hollow Knight anytime.',
   },
   {
     target: 'tabs',
-    title: 'Search & Filter Games',
+    title: '2. Search & Filter Your Budget',
     body: 'Search by title, genre, or platform, or filter tiers: NPR 2,500+ (1 game up to Rs. 600), NPR 5,000+ (up to Rs. 2,000), NPR 10,000+ (up to Rs. 3,500).',
   },
   {
     target: 'grid',
-    title: 'Pick Your Free Games',
-    body: 'Tap "Select Free Game" on unlocked cards to claim at NPR 0. On Tier 2 & 3, mix multiple games within your budget!',
+    title: '3. Claim Free Games at NPR 0',
+    body: 'Tap "Select Free Game" on unlocked cards to claim them at NPR 0. On Tier 2 & 3, mix multiple picks within your budget.',
   },
   {
     target: 'footer',
-    title: 'Claim at Checkout',
-    body: 'Add gaming gear and click REVIEW ORDER at checkout — all your claimed free digital game keys are attached at NPR 0!',
+    title: '4. Owner Sends Key -> Play on /play',
+    body: 'Place your order at checkout to generate a locked key. Once the store owner sends your key (via Email or WhatsApp), open Play Games (/play) or click "Have a Key? Play Now" to unlock and play in-browser!',
   },
 ];
 
