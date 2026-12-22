@@ -8,6 +8,7 @@
 import { Headphones, Play, Square, Volume2 } from 'lucide-react';
 import { useAudioTesterController } from '../../../controllers/hardware-tester.controller.js';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const CHANNELS = [
   { id: 'left', label: 'Left Speaker', badge: 'L', freq: '440 Hz · Pan -1.0' },
@@ -146,7 +147,7 @@ export function AudioTester({ isActive = true }) {
         <div className="flex flex-wrap items-center gap-3">
           {/* Volume Slider (safe capped output) */}
           <div className="flex items-center gap-2.5 rounded-control border border-border bg-surface-2 px-3 py-2 text-xs">
-            <Volume2 className="h-4 w-4 text-signal" aria-hidden="true" />
+            <Icon icon={Volume2} size="dense" className="text-signal" />
             <label htmlFor="dt-audio-volume" className="font-medium text-text-muted">
               Volume
             </label>
@@ -165,7 +166,7 @@ export function AudioTester({ isActive = true }) {
 
           {activeChannel && (
             <Button variant="danger" size="sm" onClick={stopTone}>
-              <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Square} size={14} />
               Stop Tone
             </Button>
           )}
@@ -261,9 +262,9 @@ export function AudioTester({ isActive = true }) {
                 }`}
               >
                 {isPlaying ? (
-                  <Square className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={Square} size="dense" />
                 ) : (
-                  <Play className="h-4 w-4 translate-x-[1px]" aria-hidden="true" />
+                  <Icon icon={Play} size="dense" className="translate-x-[1px]" />
                 )}
               </span>
             </button>
@@ -273,7 +274,7 @@ export function AudioTester({ isActive = true }) {
 
       {/* Safety Note */}
       <div className="flex items-start gap-3 rounded-control border border-border bg-surface-2/50 p-4 text-xs text-text-muted">
-        <Headphones className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <Icon icon={Headphones} size="dense" className="mt-0.5 shrink-0 text-primary" />
         <p>
           <strong>Volume safety:</strong> Tones start at a low 30% preset and output gain is
           software-capped to protect speakers and hearing. If Left plays in both ears, check OS Mono

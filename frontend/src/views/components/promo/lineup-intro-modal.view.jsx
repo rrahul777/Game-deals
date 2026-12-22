@@ -21,6 +21,7 @@ import { useCartController } from '../../../controllers/cart.controller.js';
 import { useDialogA11y } from '../../../controllers/use-dialog-a11y.controller.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const INTRO_SECTIONS = [
   { id: 'intro-overview', label: '1. What You Get', Icon: Gift },
@@ -97,7 +98,7 @@ export function LineupIntroModal() {
             <div className="flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-4">
               <div className="space-y-1">
                 <Badge tone="signal">
-                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={BookOpen} size={14} />
                   Quick Guide · Easy to Read
                 </Badge>
                 <h2 className="font-heading text-xl font-bold text-text sm:text-2xl">
@@ -113,7 +114,7 @@ export function LineupIntroModal() {
                 aria-label="Close guide modal"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <Icon icon={X} size="default" />
               </button>
             </div>
 
@@ -127,7 +128,7 @@ export function LineupIntroModal() {
                 <p className="hidden px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-text-muted md:block">
                   Topics
                 </p>
-                {INTRO_SECTIONS.map(({ id, label, Icon }) => {
+                {INTRO_SECTIONS.map(({ id, label, Icon: NavIcon }) => {
                   const active = activeNav === id;
                   return (
                     <button
@@ -140,7 +141,7 @@ export function LineupIntroModal() {
                           : 'text-text-muted hover:bg-surface hover:text-text'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <Icon icon={NavIcon} size={14} className="shrink-0" />
                       <span>{label}</span>
                     </button>
                   );
@@ -157,7 +158,7 @@ export function LineupIntroModal() {
                   className="space-y-2 rounded-card border border-border bg-surface-2/40 p-4"
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
-                    <Gift className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                    <Icon icon={Gift} size="dense" className="text-primary-text" />
                     1. What You Get
                   </h3>
                   <p className="text-xs sm:text-sm">
@@ -172,7 +173,7 @@ export function LineupIntroModal() {
                   className="space-y-2.5 rounded-card border border-border bg-surface-2/40 p-4"
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
-                    <Sparkles className="h-4 w-4 text-signal-text" aria-hidden="true" />
+                    <Icon icon={Sparkles} size="dense" className="text-signal-text" />
                     2. How Much to Spend
                   </h3>
                   <div className="grid gap-2 text-xs sm:grid-cols-3">
@@ -203,7 +204,7 @@ export function LineupIntroModal() {
                   className="space-y-2 rounded-card border border-border bg-surface-2/40 p-4"
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
-                    <Gamepad2 className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                    <Icon icon={Gamepad2} size="dense" className="text-accent-text" />
                     3. How to Pick &amp; Change Games
                   </h3>
                   <ul className="list-disc space-y-1 pl-5 text-xs sm:text-sm">
@@ -217,9 +218,10 @@ export function LineupIntroModal() {
                       more than one game as long as the total fits your limit.
                     </li>
                     <li className="flex items-start gap-1.5">
-                      <RefreshCw
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal-text"
-                        aria-hidden="true"
+                      <Icon
+                        icon={RefreshCw}
+                        size={14}
+                        className="mt-0.5 shrink-0 text-signal-text"
                       />
                       <span>
                         Want another game? Click <strong className="text-text">Swap</strong> or{' '}
@@ -234,7 +236,7 @@ export function LineupIntroModal() {
                   className="space-y-2 rounded-card border border-border bg-surface-2/40 p-4"
                 >
                   <h3 className="flex items-center gap-2 font-heading text-base font-bold text-text">
-                    <ShieldCheck className="h-4 w-4 text-success-text" aria-hidden="true" />
+                    <Icon icon={ShieldCheck} size="dense" className="text-success-text" />
                     4. How to Get Your Key &amp; Play
                   </h3>
                   <ol className="list-decimal space-y-1 pl-5 text-xs sm:text-sm">
@@ -269,10 +271,7 @@ export function LineupIntroModal() {
                   className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
                 />
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckSquare
-                    className="hidden h-4 w-4 text-primary-text sm:inline"
-                    aria-hidden="true"
-                  />
+                  <Icon icon={CheckSquare} size="dense" className="hidden text-primary-text sm:inline" />
                   I read and understood how Spend &amp; Unlock Free Digital Games works.
                 </span>
               </label>
@@ -288,7 +287,7 @@ export function LineupIntroModal() {
                   onClick={proceedFromLineupIntro}
                 >
                   Next
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={ArrowRight} size="dense" />
                 </Button>
               </div>
             </div>

@@ -8,6 +8,7 @@
 import { ShieldCheck, Truck, Verified } from 'lucide-react';
 import { STORE_INFO } from '../../../constants/app-config.constant.js';
 import { GameDealsLogo } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const HIGHLIGHTS = [
   {
@@ -54,13 +55,13 @@ export function LoginSplitPanel() {
       </div>
 
       <ul className="relative z-10 mt-8 space-y-4">
-        {HIGHLIGHTS.map(({ title, detail, Icon }, idx) => (
+        {HIGHLIGHTS.map(({ title, detail, Icon: HighlightIcon }, idx) => (
           <li
             key={title}
             style={{ '--item-index': idx }}
             className="dt-stagger-row flex items-start gap-3 rounded-control bg-[#0B0D12]/45 p-3.5 backdrop-blur-sm"
           >
-            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-signal" aria-hidden="true" />
+            <Icon icon={HighlightIcon} size="default" className="mt-0.5 shrink-0 text-signal" />
             <div>
               <p className="text-sm font-semibold text-white">{title}</p>
               <p className="text-xs text-white/80">{detail}</p>

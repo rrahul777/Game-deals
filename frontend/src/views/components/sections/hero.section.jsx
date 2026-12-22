@@ -13,6 +13,7 @@ import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
 import { useMagnetic } from '../../../controllers/use-magnetic.controller.js';
 import { getLenisInstance } from '../../../controllers/use-scroll-motion.controller.js';
 import { GameDealsText } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Smooth-scrolls the viewport to a section element by ID using Lenis when active.
@@ -35,7 +36,7 @@ function scrollToSection(targetId) {
  * @param {{ targetId: string, label: string, Icon: import('lucide-react').LucideIcon, bobDelayMs?: number }} props - Quick-jump props.
  * @returns {JSX.Element} Icon + label trigger button.
  */
-function HeroQuickJump({ targetId, label, Icon, bobDelayMs = 0 }) {
+function HeroQuickJump({ targetId, label, Icon: JumpIcon, bobDelayMs = 0 }) {
   return (
     <button
       type="button"
@@ -44,8 +45,9 @@ function HeroQuickJump({ targetId, label, Icon, bobDelayMs = 0 }) {
       className="dt-scroll-bob group flex flex-col items-center gap-1.5 rounded-2xl border border-transparent px-4 py-2.5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-surface hover:shadow-md active:scale-95"
     >
       <Icon
-        className="h-5 w-5 text-primary-text transition-transform duration-200 group-hover:scale-110 group-hover:text-signal-text"
-        aria-hidden="true"
+        icon={JumpIcon}
+        size="default"
+        className="text-primary-text transition-transform duration-200 group-hover:scale-110 group-hover:text-signal-text"
       />
       <span className="text-xs font-medium text-text">{label}</span>
     </button>
@@ -385,9 +387,10 @@ export function HeroSection() {
               className="group inline-flex min-h-[40px] items-center gap-1.5 rounded-pill border border-border bg-surface/80 px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-primary/50 hover:text-primary-text active:scale-[0.96]"
             >
               <span>Shop all gear</span>
-              <ArrowUpRight
-                className="h-4 w-4 text-signal-text transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                aria-hidden="true"
+              <Icon
+                icon={ArrowUpRight}
+                size="dense"
+                className="text-signal-text transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               />
             </Link>
           </div>

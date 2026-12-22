@@ -9,6 +9,7 @@ import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { SERVICE_SIMULATION } from '../../../constants/app-config.constant.js';
 import { useToastController } from '../../../controllers/toast.controller.js';
+import { Icon } from './icon.view.jsx';
 
 const TYPE_ICONS = {
   success: CheckCircle2,
@@ -41,7 +42,7 @@ export function ToastBanner() {
     }
   }, [isOpen, toast]);
 
-  const Icon = TYPE_ICONS[toast?.type] || Info;
+  const ToastIcon = TYPE_ICONS[toast?.type] || Info;
   const visible = Boolean(isOpen && toast);
 
   return (
@@ -74,7 +75,7 @@ export function ToastBanner() {
                 TYPE_STYLES[toast.type] || TYPE_STYLES.info
               }`}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={ToastIcon} size="dense" />
             </span>
             <p className="flex-1 text-sm font-medium text-text">{toast.message}</p>
             {toast.actionLabel && toast.onAction && (
@@ -95,7 +96,7 @@ export function ToastBanner() {
               aria-label="Dismiss notification"
               className="rounded-control p-1 text-text-muted hover:bg-surface-2 hover:text-text"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={X} size="dense" />
             </button>
           </div>
           <div className="h-0.5 w-full bg-surface-2" aria-hidden="true">

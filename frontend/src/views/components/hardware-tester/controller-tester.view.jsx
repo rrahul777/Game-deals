@@ -11,6 +11,7 @@ import {
   triggerRippleOnPointerDown,
   useControllerTesterController,
 } from '../../../controllers/hardware-tester.controller.js';
+import { Icon } from '../common/icon.view.jsx';
 
 const TRAIL_LENGTH = 4;
 
@@ -55,7 +56,7 @@ export function ControllerTester({ isActive }) {
 
       {!gamepad ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-card border border-border bg-surface-2/40 p-10 text-center">
-          <Gamepad2 className="dt-ambient-float h-10 w-10 text-primary" aria-hidden="true" />
+          <Icon icon={Gamepad2} size={40} className="dt-ambient-float text-primary" />
           <p className="font-heading text-base font-semibold text-text">No controller detected</p>
           <p className="max-w-md text-xs text-text-muted">
             Plug in your controller or pair it via Bluetooth, then press A / Cross / Start so your

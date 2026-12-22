@@ -13,6 +13,8 @@ import {
   LogOut,
   Mail,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
@@ -21,8 +23,11 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { STORAGE_KEYS } from '../../constants/app-config.constant.js';
 import { useAuthController } from '../../controllers/auth.controller.js';
 import { useToastController } from '../../controllers/toast.controller.js';
+import { useSidebarCollapse } from '../../controllers/use-sidebar-collapse.controller.js';
+import { useSlidingIndicator } from '../../controllers/use-sliding-indicator.controller.js';
 import {
   fetchAdminBootstrap,
   markAdminOrdersViewed,
@@ -40,6 +45,7 @@ import { AdminOverviewTab } from '../components/admin/admin-overview-tab.view.js
 import { AdminProductsTab } from '../components/admin/admin-products-tab.view.jsx';
 import { Badge } from '../components/common/badge.view.jsx';
 import { Button } from '../components/common/button.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 
 const ADMIN_TABS = [
   { id: 'overview', label: 'Dashboard Overview', Icon: BarChart3 },
@@ -125,6 +131,16 @@ export function AdminPage() {
   const showToast = useToastController((s) => s.showToast);
 
   const [activeTab, setActiveTab] = useState('overview');
+  const { isCollapsed: isSidebarCollapsed, toggleCollapsed: toggleSidebarCollapsed } =
+    useSidebarCollapse(STORAGE_KEYS.ADMIN_SIDEBAR_COLLAPSED, false);
+  const {
+    containerRef: railContainerRef,
+    indicatorRef: railIndicatorRef,
+    registerItem: registerRailItem,
+    syncPosition: syncRailIndicator,
+  } = useSlidingIndicator(user?.role === 'admin' ? activeTab : null, {
+    orientation: 'vertical',
+  });
   const [health, setHealth] = useState({ ok: false, dbConnected: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -314,6 +330,10 @@ export function AdminPage() {
       setLoading(false);
     }
   }, [user, loadAllAdminData]);
+
+  useEffect(() => {
+    syncRailIndicator();
+  }, [isSidebarCollapsed, syncRailIndicator]);
 
   useEffect(() => {
     return () => {
@@ -683,7 +703,7 @@ export function AdminPage() {
                 onClick={() => setSignOutConfirmOpen(false)}
                 className="rounded-control p-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={X} size="dense" />
               </button>
             </div>
 
@@ -704,7 +724,7 @@ export function AdminPage() {
                   showToast({ message: 'Signed out from Admin Portal.', type: 'info' });
                 }}
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={LogOut} size="dense" />
                 Yes, Sign Out
               </Button>
             </div>
@@ -778,7 +798,7 @@ export function AdminPage() {
                   aria-label="Close Admin Tour"
                   className="rounded-control p-1 text-[#6B7280] hover:bg-slate-100 hover:text-[#11141B]"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={X} size="dense" />
                 </button>
               </div>
 
@@ -820,16 +840,16 @@ export function AdminPage() {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="accent">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={ShieldCheck} size="dense" />
                 Admin Control Panel
               </Badge>
               <Badge tone={health.dbConnected ? 'success' : 'warning'}>
-                <Database className="h-3 w-3" aria-hidden="true" />
+                <Icon icon={Database} size="dense" />
                 {health.dbConnected ? 'MongoDB Atlas Connected' : 'Database Setup Pending'}
               </Badge>
               {emailConfig && (
                 <Badge tone={emailConfig.configured ? 'success' : 'warning'}>
-                  <Mail className="h-3 w-3" aria-hidden="true" />
+                  <Icon icon={Mail} size="dense" />
                   {emailConfig.configured ? 'Order Email Active' : 'SMTP Setup Pending'}
                 </Badge>
               )}
@@ -849,7 +869,7 @@ export function AdminPage() {
               isLoading={loading}
               onClick={() => loadAllAdminData({ force: true })}
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={RefreshCw} size="dense" />
               Refresh Data
             </Button>
             <Button
@@ -857,7 +877,7 @@ export function AdminPage() {
               size="sm"
               onClick={() => setSignOutConfirmOpen(true)}
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={LogOut} size="dense" />
               Sign Out
             </Button>
           </div>
@@ -866,7 +886,7 @@ export function AdminPage() {
       {/* MongoDB Atlas Setup Warning if not yet configured */}
       {!loading && !health.dbConnected && (
         <div className="dt-card flex items-start gap-3 border-warning/50 bg-warning/10 p-4 text-xs">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-text" aria-hidden="true" />
+          <Icon icon={AlertTriangle} size="default" className="mt-0.5 text-warning-text" />
           <div className="space-y-1">
             <p className="font-heading text-sm font-bold text-text">
               {health.ok
@@ -940,79 +960,160 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* Navigation Tabs */}
+      {/* Collapsible Sidebar Rail (desktop lg+) / Horizontal Tabs (mobile) + Tab Body */}
       <div
-        data-admin-tour="admin-tabs"
-        className="dt-thin-scroll flex items-center gap-2 overflow-x-auto border-b border-border pb-3"
+        className={`dt-sidebar-grid grid gap-6 ${
+          isSidebarCollapsed
+            ? 'lg:grid-cols-[76px_minmax(0,1fr)]'
+            : 'lg:grid-cols-[240px_minmax(0,1fr)]'
+        }`}
       >
-        {ADMIN_TABS.map(({ id, label, Icon }) => {
-          const active = activeTab === id;
-          const badgeCount = id === 'orders' ? unreadOrdersCount : 0;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-pill border px-4 text-xs font-semibold transition-colors ${
-                active
-                  ? 'border-primary bg-primary text-white shadow-sm'
-                  : 'border-border bg-surface-2 text-text-muted hover:border-primary/40 hover:text-text'
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span>{label}</span>
-              {id === 'orders' && (
-                <AdminNotificationBadge
-                  count={badgeCount}
-                  pulse={orderBadgePulse}
-                  testId={`admin-tab-badge-${id}`}
-                  ariaLabel={`${label}: ${badgeCount} unread`}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+        <aside
+          data-admin-tour="admin-tabs"
+          data-rail-collapsed={isSidebarCollapsed ? 'true' : 'false'}
+          className="min-w-0 lg:sticky lg:top-24 lg:self-start"
+        >
+          <div className="dt-card p-2 lg:p-2.5">
+            <div className="mb-2 hidden items-center justify-between border-b border-border/70 pb-2 lg:flex">
+              <span
+                data-collapsed={isSidebarCollapsed ? 'true' : 'false'}
+                className="dt-sidebar-label px-2 text-[11px] font-bold uppercase tracking-wider text-text-muted"
+              >
+                <span className="dt-sidebar-label-inner">Sections</span>
+              </span>
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                aria-expanded={!isSidebarCollapsed}
+                aria-label={isSidebarCollapsed ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
+                title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className={`dt-rail-item flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-border bg-surface-2 text-text-muted transition-colors hover:border-primary/40 hover:text-text ${
+                  isSidebarCollapsed ? 'mx-auto' : ''
+                }`}
+              >
+                <Icon icon={isSidebarCollapsed ? PanelLeftOpen : PanelLeftClose} size="dense" />
+                {isSidebarCollapsed && (
+                  <span
+                    role="tooltip"
+                    className="dt-rail-tooltip rounded-control border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text shadow-lg"
+                  >
+                    Expand sidebar
+                  </span>
+                )}
+              </button>
+            </div>
 
-      {/* Tab Body */}
-      <div key={activeTab} className="dt-admin-panel-in">
-        {activeTab === 'overview' && (
-          <AdminOverviewTab
-            stats={stats}
-            products={products}
-            brands={brands}
-            orders={orders}
-            freeGames={freeGames}
-            emailConfig={emailConfig}
-            unreadOrdersCount={unreadOrdersCount}
-            orderBadgePulse={orderBadgePulse}
-            onEmailConfigUpdate={setEmailConfig}
-            onSelectTab={setActiveTab}
-          />
-        )}
-        {activeTab === 'orders' && (
-          <AdminOrdersTab
-            orders={orders}
-            customers={customers}
-            onRefresh={loadAllAdminData}
-            onMarkOrdersViewed={handleMarkOrdersViewed}
-          />
-        )}
-        {activeTab === 'products' && (
-          <AdminProductsTab
-            products={products}
-            brands={brands}
-            categories={categories}
-            onRefresh={loadAllAdminData}
-            tourPreviewStep={activeTourItem?.productWizardStep || null}
-          />
-        )}
-        {activeTab === 'brands' && (
-          <AdminBrandsTab brands={brands} products={products} onRefresh={loadAllAdminData} />
-        )}
-        {activeTab === 'games' && (
-          <AdminFreeGamesTab games={freeGames} onRefresh={loadAllAdminData} />
-        )}
+            <nav
+              ref={railContainerRef}
+              aria-label="Admin sections"
+              className="dt-thin-scroll relative flex items-center gap-2 overflow-x-auto pb-1 lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-visible lg:pb-0 lg:pl-2.5"
+            >
+              {/* Desktop Vertical Side-Rail Marker */}
+              <span
+                ref={railIndicatorRef}
+                aria-hidden="true"
+                className="dt-sliding-rail hidden rounded-pill bg-primary lg:block"
+                style={{ opacity: 0 }}
+              />
+
+              {ADMIN_TABS.map(({ id, label, Icon: TabIcon }) => {
+                const active = activeTab === id;
+                const badgeCount = id === 'orders' ? unreadOrdersCount : 0;
+                return (
+                  <button
+                    key={id}
+                    ref={registerRailItem(id)}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    aria-label={isSidebarCollapsed ? label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`dt-rail-item relative z-10 inline-flex min-h-[42px] shrink-0 items-center rounded-pill border text-xs font-semibold transition-colors lg:w-full lg:rounded-control ${
+                      isSidebarCollapsed ? 'justify-center px-2.5 lg:px-0' : 'justify-between gap-2 px-3.5'
+                    } ${
+                      active
+                        ? 'border-primary bg-primary text-white shadow-sm'
+                        : 'border-border bg-surface-2 text-text-muted hover:border-primary/40 hover:text-text'
+                    }`}
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-2.5">
+                      <Icon icon={TabIcon} size="dense" />
+                      <span
+                        data-collapsed={isSidebarCollapsed ? 'true' : 'false'}
+                        className="dt-sidebar-label min-w-0"
+                      >
+                        <span className="dt-sidebar-label-inner">{label}</span>
+                      </span>
+                    </span>
+
+                    {id === 'orders' && (
+                      <AdminNotificationBadge
+                        count={badgeCount}
+                        pulse={orderBadgePulse}
+                        testId={`admin-tab-badge-${id}`}
+                        ariaLabel={`${label}: ${badgeCount} unread`}
+                        className={
+                          isSidebarCollapsed
+                            ? 'lg:absolute lg:-right-1.5 lg:-top-1.5 lg:h-[18px] lg:min-w-[18px] lg:px-1 lg:text-[9px]'
+                            : ''
+                        }
+                      />
+                    )}
+
+                    {isSidebarCollapsed && (
+                      <span
+                        role="tooltip"
+                        className="dt-rail-tooltip hidden rounded-control border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text shadow-lg lg:inline-block"
+                      >
+                        {label}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        {/* Tab Body */}
+        <div key={activeTab} className="dt-admin-panel-in min-w-0">
+          {activeTab === 'overview' && (
+            <AdminOverviewTab
+              stats={stats}
+              products={products}
+              brands={brands}
+              orders={orders}
+              freeGames={freeGames}
+              emailConfig={emailConfig}
+              unreadOrdersCount={unreadOrdersCount}
+              orderBadgePulse={orderBadgePulse}
+              onEmailConfigUpdate={setEmailConfig}
+              onSelectTab={setActiveTab}
+            />
+          )}
+          {activeTab === 'orders' && (
+            <AdminOrdersTab
+              orders={orders}
+              customers={customers}
+              onRefresh={loadAllAdminData}
+              onMarkOrdersViewed={handleMarkOrdersViewed}
+            />
+          )}
+          {activeTab === 'products' && (
+            <AdminProductsTab
+              products={products}
+              brands={brands}
+              categories={categories}
+              onRefresh={loadAllAdminData}
+              tourPreviewStep={activeTourItem?.productWizardStep || null}
+            />
+          )}
+          {activeTab === 'brands' && (
+            <AdminBrandsTab brands={brands} products={products} onRefresh={loadAllAdminData} />
+          )}
+          {activeTab === 'games' && (
+            <AdminFreeGamesTab games={freeGames} onRefresh={loadAllAdminData} />
+          )}
+        </div>
       </div>
       </div>
       {signOutConfirmModal}

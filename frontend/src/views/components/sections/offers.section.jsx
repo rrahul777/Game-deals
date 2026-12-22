@@ -5,12 +5,15 @@
  * @usedBy HomePage.
  */
 
-import { ChevronLeft, ChevronRight, Flame } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
+import { useWormPagination } from '../../../controllers/use-worm-pagination.controller.js';
 import { getProductSavings } from '../../../models/product.model.js';
+import { Icon } from '../common/icon.view.jsx';
 import { Reveal } from '../common/reveal.view.jsx';
+import { WormPagination } from '../common/worm-pagination.view.jsx';
 import { ProductCard } from '../product/product-card.view.jsx';
 
 /**
@@ -35,6 +38,10 @@ export function OffersSection({ products = [] }) {
   const discounted = products
     .filter((p) => (getProductSavings(p) > 0 || p.isDeal) && p.stock > 0)
     .slice(0, 12);
+  const { activeIndex, totalDots, wormPillRef, scrollToDot } = useWormPagination({
+    trackRef,
+    itemCount: discounted.length,
+  });
 
   return (
     <section id="overclocked-offers" className="py-12 md:py-16">
@@ -56,7 +63,7 @@ export function OffersSection({ products = [] }) {
             <div className="relative z-10 flex flex-col justify-between gap-4 md:flex-row md:items-center">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-accent-text">
-                  <Flame className="h-4 w-4 animate-pulse text-accent" aria-hidden="true" />
+                  <Icon icon={Flame} size="dense" className="animate-pulse text-accent" />
                   Overclocked Offers
                 </div>
                 <h2 data-scroll-heading className="font-heading text-text">
@@ -71,7 +78,8 @@ export function OffersSection({ products = [] }) {
                 to={ROUTE_PATHS.PRODUCTS}
                 className="dt-link-pill shrink-0 self-start text-accent-text md:self-center"
               >
-                Browse all deals →
+                <span>Browse all deals</span>
+                <Icon icon={ArrowRight} size="dense" />
               </Link>
             </div>
           </div>
@@ -90,40 +98,48 @@ export function OffersSection({ products = [] }) {
           </Reveal>
         ) : (
           <Reveal index={1}>
-            <div className="relative md:px-3">
-              <button
-                type="button"
-                onClick={() => scrollOffers(trackRef, -480)}
-                aria-label="Scroll offers left"
-                className="hidden md:flex absolute -left-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-accent hover:bg-accent hover:text-[#0B0D12] active:scale-95 dark:bg-surface-2 dark:text-white"
-              >
-                <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-              </button>
+              <div className="relative md:px-3">
+                <button
+                  type="button"
+                  onClick={() => scrollOffers(trackRef, -480)}
+                  aria-label="Scroll offers left"
+                  className="hidden md:flex absolute -left-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-accent hover:bg-accent hover:text-[#0B0D12] active:scale-95 dark:bg-surface-2 dark:text-white"
+                >
+                  <Icon icon={ChevronLeft} size="default" />
+                </button>
 
-              <div
-                ref={trackRef}
-                className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
-              >
-                {discounted.map((product) => (
-                  <div
-                    key={product.id}
-                    data-scroll-card
-                    className="w-[220px] shrink-0 snap-start sm:w-[235px]"
-                  >
-                    <ProductCard product={product} isDealCard />
-                  </div>
-                ))}
+                <div
+                  ref={trackRef}
+                  className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
+                >
+                  {discounted.map((product) => (
+                    <div
+                      key={product.id}
+                      data-scroll-card
+                      className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+                    >
+                      <ProductCard product={product} isDealCard />
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => scrollOffers(trackRef, 480)}
+                  aria-label="Scroll offers right"
+                  className="hidden md:flex absolute -right-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-accent hover:bg-accent hover:text-[#0B0D12] active:scale-95 dark:bg-surface-2 dark:text-white"
+                >
+                  <Icon icon={ChevronRight} size="default" />
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => scrollOffers(trackRef, 480)}
-                aria-label="Scroll offers right"
-                className="hidden md:flex absolute -right-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-accent hover:bg-accent hover:text-[#0B0D12] active:scale-95 dark:bg-surface-2 dark:text-white"
-              >
-                <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-              </button>
-            </div>
+              <WormPagination
+                totalDots={totalDots}
+                activeIndex={activeIndex}
+                wormPillRef={wormPillRef}
+                onSelectDot={scrollToDot}
+                label="Overclocked offers pagination"
+                tone="accent"
+              />
           </Reveal>
         )}
       </div>

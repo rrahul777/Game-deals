@@ -15,6 +15,7 @@ import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
 import { GameDealsLogo } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the post-checkout confirmation summary for a placed mock order.
@@ -164,13 +165,13 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
           <div className="rounded-card border border-success/50 bg-success/10 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Gift className="h-4 w-4 text-success-text" aria-hidden="true" />
+                <Icon icon={Gift} size="dense" className="text-success-text" />
                 <span className="font-heading text-sm font-bold text-text">
                   Free Digital Games Included!
                 </span>
               </div>
               <Badge tone="success">
-                <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                <Icon icon={Gamepad2} size={12} />
                 {freeGamesList.length} Free Game{freeGamesList.length > 1 ? 's' : ''} at NPR 0
               </Badge>
             </div>
@@ -183,7 +184,7 @@ export function CheckoutConfirmation({ order, onStartNewOrder }) {
             <div className="pt-1">
               <Link to={ROUTE_PATHS.PLAY_GAME} onClick={onStartNewOrder}>
                 <Button size="sm" variant="secondary">
-                  <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Gamepad2} size={14} />
                   Open Play Portal (/play)
                 </Button>
               </Link>

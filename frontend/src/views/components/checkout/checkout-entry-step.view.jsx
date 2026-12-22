@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useAuthController } from '../../../controllers/auth.controller.js';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the checkout customer entry mode selector and inline returning-customer login form.
@@ -34,14 +35,14 @@ export function CheckoutEntryStep({ entryMode, onSelectMode, onLoginSuccess }) {
     return (
       <div className="dt-card flex flex-wrap items-center justify-between gap-3 border-success/40 bg-success/5 p-4">
         <div className="flex items-center gap-3">
-          <UserCheck className="h-5 w-5 text-success" aria-hidden="true" />
+          <Icon icon={UserCheck} size="default" className="text-success" />
           <div>
             <p className="text-sm font-semibold text-text">Signed in as {user.name}</p>
             <p className="text-xs text-text-muted">{user.email}</p>
           </div>
         </div>
         <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
-          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          <Icon icon={ShieldCheck} size="dense" />
           Account linked
         </span>
       </div>
@@ -76,7 +77,7 @@ export function CheckoutEntryStep({ entryMode, onSelectMode, onLoginSuccess }) {
               : 'border-border bg-surface-2/50 hover:border-primary/40'
           }`}
         >
-          <UserPlus className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <Icon icon={UserPlus} size="default" className="mt-0.5 shrink-0 text-primary" />
           <span>
             <span className="block text-sm font-semibold text-text">
               New customer, continue as guest
@@ -98,7 +99,7 @@ export function CheckoutEntryStep({ entryMode, onSelectMode, onLoginSuccess }) {
               : 'border-border bg-surface-2/50 hover:border-primary/40'
           }`}
         >
-          <UserCheck className="mt-0.5 h-5 w-5 shrink-0 text-signal-text" aria-hidden="true" />
+          <Icon icon={UserCheck} size="default" className="mt-0.5 shrink-0 text-signal-text" />
           <span>
             <span className="block text-sm font-semibold text-text">
               Returning customer, log in

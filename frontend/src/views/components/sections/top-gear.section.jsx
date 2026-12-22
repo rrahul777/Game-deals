@@ -17,7 +17,10 @@ import {
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
+import { useWormPagination } from '../../../controllers/use-worm-pagination.controller.js';
+import { Icon } from '../common/icon.view.jsx';
 import { Reveal } from '../common/reveal.view.jsx';
+import { WormPagination } from '../common/worm-pagination.view.jsx';
 import { ProductCard } from '../product/product-card.view.jsx';
 
 /**
@@ -187,6 +190,10 @@ function MonitorMovieCanvas() {
 export function TopGearSection({ products = [] }) {
   const trackRef = useRef(null);
   const topItems = products.filter((p) => p.isTopGear);
+  const { activeIndex, totalDots, wormPillRef, scrollToDot } = useWormPagination({
+    trackRef,
+    itemCount: topItems.length,
+  });
 
   return (
     <section id="top-gear" data-pause-offscreen className="py-12 md:py-16">
@@ -218,7 +225,7 @@ export function TopGearSection({ products = [] }) {
               {/* Left Copy & CTA Column */}
               <div className="relative z-20 space-y-5 p-6 sm:p-8 lg:col-span-5 lg:py-10 lg:pl-10 lg:pr-4">
                 <div className="inline-flex items-center gap-2 rounded-pill border border-[#5B45FF]/45 bg-[#121633]/90 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-sm">
-                  <Trophy className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+                  <Icon icon={Trophy} size="dense" className="text-warning" />
                   Hall of Fame
                 </div>
 
@@ -270,9 +277,10 @@ export function TopGearSection({ products = [] }) {
                     className="dt-btn-sweep group inline-flex min-h-[46px] items-center gap-2 rounded-pill bg-gradient-to-r from-[#7C5CFF] to-[#22D3EE] px-6 text-sm font-bold text-white shadow-[0_10px_28px_rgba(124,92,255,0.42)] transition-all duration-200 hover:scale-[1.02] active:scale-95"
                   >
                     <span>Shop Top Gear</span>
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                      aria-hidden="true"
+                    <Icon
+                      icon={ArrowRight}
+                      size="dense"
+                      className="transition-transform duration-[var(--dur-base)] group-hover:translate-x-1"
                     />
                   </Link>
                 </div>
@@ -280,7 +288,7 @@ export function TopGearSection({ products = [] }) {
                 {/* Trust Highlights Row */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-4 text-xs font-medium text-[#D1D7E8]">
                   <span className="inline-flex items-center gap-1.5">
-                    <Zap className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <Icon icon={Zap} size="dense" className="text-primary" />
                     Best Prices
                   </span>
                   <span
@@ -288,7 +296,7 @@ export function TopGearSection({ products = [] }) {
                     aria-hidden="true"
                   />
                   <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                    <Icon icon={ShieldCheck} size="dense" className="text-signal" />
                     Trusted Store
                   </span>
                   <span
@@ -296,7 +304,7 @@ export function TopGearSection({ products = [] }) {
                     aria-hidden="true"
                   />
                   <span className="inline-flex items-center gap-1.5">
-                    <Headphones className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                    <Icon icon={Headphones} size="dense" className="text-accent" />
                     24/7 Support
                   </span>
                 </div>
@@ -377,39 +385,48 @@ export function TopGearSection({ products = [] }) {
 
         {/* Horizontal Scrollable Cards Shelf (Touch swipe on small screens, arrows on md+) */}
         <Reveal index={1}>
-          <div className="relative md:px-3">
-            <button
-              type="button"
-              onClick={() => scrollTopGear(trackRef, -480)}
-              aria-label="Previous top gear"
-              className="hidden md:flex absolute -left-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-primary/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-95 dark:bg-surface-2 dark:text-white"
-            >
-              <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-            </button>
+          <div>
+            <div className="relative md:px-3">
+              <button
+                type="button"
+                onClick={() => scrollTopGear(trackRef, -480)}
+                aria-label="Previous top gear"
+                className="hidden md:flex absolute -left-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-primary/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-95 dark:bg-surface-2 dark:text-white"
+              >
+                <Icon icon={ChevronLeft} size="default" />
+              </button>
 
-            <div
-              ref={trackRef}
-              className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
-            >
-              {topItems.map((product) => (
-                <div
-                  key={product.id}
-                  data-scroll-card
-                  className="w-[220px] shrink-0 snap-start sm:w-[235px]"
-                >
-                  <ProductCard product={product} />
-                </div>
-              ))}
+              <div
+                ref={trackRef}
+                className="dt-thin-scroll flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth px-0 py-1 touch-pan-x md:px-2"
+              >
+                {topItems.map((product) => (
+                  <div
+                    key={product.id}
+                    data-scroll-card
+                    className="w-[220px] shrink-0 snap-start sm:w-[235px]"
+                  >
+                    <ProductCard product={product} />
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollTopGear(trackRef, 480)}
+                aria-label="Next top gear"
+                className="hidden md:flex absolute -right-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-primary/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-95 dark:bg-surface-2 dark:text-white"
+              >
+                <Icon icon={ChevronRight} size="default" />
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => scrollTopGear(trackRef, 480)}
-              aria-label="Next top gear"
-              className="hidden md:flex absolute -right-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-primary/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-95 dark:bg-surface-2 dark:text-white"
-            >
-              <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-            </button>
+            <WormPagination
+              totalDots={totalDots}
+              activeIndex={activeIndex}
+              wormPillRef={wormPillRef}
+              onSelectDot={scrollToDot}
+              label="Top gear pagination"
+            />
           </div>
         </Reveal>
       </div>

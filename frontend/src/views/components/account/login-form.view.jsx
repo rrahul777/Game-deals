@@ -16,6 +16,7 @@ import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Button } from '../common/button.view.jsx';
 import { CaptchaField } from '../common/captcha-field.view.jsx';
 import { GameDealsText } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the mock login and registration form.
@@ -251,9 +252,9 @@ export function LoginForm() {
               className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-control text-text-muted transition-colors hover:bg-surface hover:text-text"
             >
               {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={EyeOff} size="dense" />
               ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={Eye} size="dense" />
               )}
             </button>
           </div>

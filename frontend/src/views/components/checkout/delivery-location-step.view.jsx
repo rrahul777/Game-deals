@@ -8,6 +8,7 @@
 import { MapPin, Truck } from 'lucide-react';
 import { DELIVERY_RULES, DELIVERY_ZONES } from '../../../constants/delivery-rules.constant.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders Inside Valley vs Outside Valley delivery zone radio cards.
@@ -40,7 +41,7 @@ export function DeliveryLocationStep({ deliveryZone, onSelectZone }) {
           />
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+              <Icon icon={MapPin} size="dense" className="text-primary" />
               <span className="text-sm font-semibold text-text">Inside Kathmandu Valley</span>
             </div>
             <p className="text-xs text-text-muted">
@@ -69,7 +70,7 @@ export function DeliveryLocationStep({ deliveryZone, onSelectZone }) {
           />
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Truck className="h-4 w-4 text-signal-text" aria-hidden="true" />
+              <Icon icon={Truck} size="dense" className="text-signal-text" />
               <span className="text-sm font-semibold text-text">Outside Valley</span>
             </div>
             <p className="text-xs text-text-muted">

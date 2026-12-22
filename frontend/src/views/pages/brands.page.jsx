@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { ROUTE_PATHS, buildBrandRoute } from '../../constants/route-paths.constant.js';
 import { useProductListController } from '../../controllers/product-list.controller.js';
 import { resolveMediaUrl } from '../../services/api.service.js';
+import { Icon } from '../components/common/icon.view.jsx';
 
 /**
  * Renders the full partner brand directory.
@@ -74,9 +75,10 @@ export function BrandsPage() {
               </div>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary-text">
                 Shop {brand.name}
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
+                <Icon
+                  icon={ArrowRight}
+                  size={14}
+                  className="transition-transform duration-200 group-hover:translate-x-1"
                 />
               </span>
             </Link>

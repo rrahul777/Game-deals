@@ -18,6 +18,7 @@ import {
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { GameCoverArt } from '../promo/game-cover-art.view.jsx';
 
 const EMPTY_GAME_FORM = {
@@ -160,9 +161,10 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 sm:max-w-xs">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-              aria-hidden="true"
+            <Icon
+              icon={Search}
+              size="dense"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
             />
             <input
               type="search"
@@ -189,7 +191,7 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
 
         <div data-admin-tour="admin-games-add">
           <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Plus} size="dense" />
             Add Free Game
           </Button>
         </div>
@@ -210,7 +212,7 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
               aria-label="Close free game form"
               className="rounded-control p-1 text-text-muted hover:bg-surface hover:text-text"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={X} size="dense" />
             </button>
           </div>
 
@@ -299,7 +301,7 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
                   htmlFor="admin-game-upload"
                   className="inline-flex cursor-pointer items-center gap-1 rounded border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary-text hover:bg-primary/20"
                 >
-                  <Upload className="h-3 w-3" aria-hidden="true" />
+                  <Icon icon={Upload} size={12} />
                   {uploadingCover ? 'Uploading...' : 'Upload Cover'}
                   <input
                     id="admin-game-upload"
@@ -312,7 +314,7 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
                 </label>
               </div>
               <div className="flex items-center gap-2">
-                <ImagePlus className="h-4 w-4 shrink-0 text-signal-text" aria-hidden="true" />
+                <Icon icon={ImagePlus} size="dense" className="shrink-0 text-signal-text" />
                 <input
                   id="admin-game-cover"
                   type="text"
@@ -395,11 +397,11 @@ export function AdminFreeGamesTab({ games = [], onRefresh }) {
               </div>
               <div className="flex justify-end gap-2 border-t border-border/70 pt-3">
                 <Button variant="secondary" size="sm" onClick={() => openEdit(game)}>
-                  <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Edit2} size={14} />
                   Edit
                 </Button>
                 <Button variant="danger" size="sm" onClick={() => handleDelete(game)}>
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Trash2} size={14} />
                   Delete
                 </Button>
               </div>

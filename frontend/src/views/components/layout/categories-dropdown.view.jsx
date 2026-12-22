@@ -34,6 +34,7 @@ import { buildCategoryRoute } from '../../../constants/route-paths.constant.js';
 import { partitionNavCategories } from '../../../models/category.model.js';
 import { getCategoriesSync } from '../../../services/product.service.js';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const ICON_MAP = {
   Keyboard,
@@ -68,18 +69,21 @@ export function CategoriesDropdown({ onClose }) {
   const categories = getCategoriesSync();
   const { primary, overflow } = partitionNavCategories(categories);
 
-  const renderTile = (cat, index) => {
-    const Icon = ICON_MAP[cat.iconName] || Cpu;
+  const renderTile = (cat, index, { animate = true, staggerOffset = 0 } = {}) => {
+    const CatIcon = ICON_MAP[cat.iconName] || Cpu;
     return (
       <Link
         key={cat.id}
         to={buildCategoryRoute(cat.slug)}
         onClick={onClose}
-        style={{ '--item-index': index }}
-        className="dt-dropdown-item group flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-2 py-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-surface-2 hover:shadow-sm"
+        style={{
+          '--stagger-index': index,
+          ...(staggerOffset > 0 ? { '--stagger-offset': staggerOffset } : {}),
+        }}
+        className={`${animate ? 'dt-dropdown-item ' : ''}group flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-2 py-3 text-center transition-all duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/35 hover:bg-surface-2 hover:shadow-sm`}
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-all duration-200 group-hover:scale-110 group-hover:text-primary-text">
-          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] group-hover:scale-110 group-hover:text-primary-text">
+          <Icon icon={CatIcon} size="default" />
         </span>
         <span className="line-clamp-2 text-[11px] font-medium leading-tight text-text">
           {cat.name}
@@ -96,8 +100,13 @@ export function CategoriesDropdown({ onClose }) {
         </div>
 
         <AccordionPanel id="categories-more-panel" isOpen={showOverflow}>
-          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-            {overflow.map((cat, idx) => renderTile(cat, idx))}
+          <div
+            key={showOverflow ? 'overflow-open' : 'overflow-closed'}
+            className="mt-1.5 grid grid-cols-3 gap-1.5"
+          >
+            {overflow.map((cat, idx) =>
+              renderTile(cat, idx, { animate: showOverflow, staggerOffset: 2 })
+            )}
           </div>
         </AccordionPanel>
 
@@ -107,15 +116,16 @@ export function CategoriesDropdown({ onClose }) {
           onClick={() => setShowOverflow((prev) => !prev)}
           aria-expanded={showOverflow}
           aria-controls="categories-more-panel"
-          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-surface-2/60 py-2.5 text-xs font-semibold text-text-muted transition-all duration-200 hover:border-primary/40 hover:bg-surface-2 hover:text-text"
+          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-surface-2/60 py-2.5 text-xs font-semibold text-text-muted transition-all duration-[var(--dur-base)] hover:border-primary/40 hover:bg-surface-2 hover:text-text"
         >
           <span>{showOverflow ? 'Show less' : `More (${overflow.length})`}</span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform duration-[var(--dur-medium)] ${
+          <Icon
+            icon={ChevronDown}
+            size="dense"
+            className={`transition-transform duration-[var(--dur-medium)] ${
               showOverflow ? 'rotate-180' : ''
             }`}
             style={{ transitionTimingFunction: 'var(--ease-in-out)' }}
-            aria-hidden="true"
           />
         </button>
       </div>

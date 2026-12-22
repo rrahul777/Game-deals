@@ -7,6 +7,7 @@
 
 import { Clock, Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { STORE_INFO } from '../../constants/app-config.constant.js';
+import { Icon } from '../components/common/icon.view.jsx';
 import { InfoPageShell } from '../components/common/info-page-shell.view.jsx';
 
 /**
@@ -38,28 +39,28 @@ export function SupportPage() {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="dt-card space-y-2 p-5">
-          <Phone className="h-5 w-5 text-primary" aria-hidden="true" />
+          <Icon icon={Phone} size="default" className="text-primary" />
           <h2 className="font-heading text-base font-bold text-text">Phone & WhatsApp</h2>
           <p className="font-mono text-sm text-signal-text">{STORE_INFO.PHONE_DISPLAY}</p>
           <p className="text-xs text-text-muted">Best for outside-valley courier quotes.</p>
         </div>
 
         <div className="dt-card space-y-2 p-5">
-          <Mail className="h-5 w-5 text-primary" aria-hidden="true" />
+          <Icon icon={Mail} size="default" className="text-primary" />
           <h2 className="font-heading text-base font-bold text-text">Email Support</h2>
           <p className="font-mono text-sm text-text">{STORE_INFO.EMAIL}</p>
           <p className="text-xs text-text-muted">Warranty claims & invoice requests.</p>
         </div>
 
         <div className="dt-card space-y-2 p-5">
-          <MapPin className="h-5 w-5 text-signal-text" aria-hidden="true" />
+          <Icon icon={MapPin} size="default" className="text-signal-text" />
           <h2 className="font-heading text-base font-bold text-text">Showroom Location</h2>
           <p className="text-sm text-text">{STORE_INFO.LOCATION}</p>
           <p className="text-xs text-text-muted">In-person switch testing & order pickup.</p>
         </div>
 
         <div className="dt-card space-y-2 p-5">
-          <Clock className="h-5 w-5 text-signal-text" aria-hidden="true" />
+          <Icon icon={Clock} size="default" className="text-signal-text" />
           <h2 className="font-heading text-base font-bold text-text">Hours & Social</h2>
           <p className="text-sm text-text">{STORE_INFO.HOURS}</p>
           <a
@@ -68,7 +69,7 @@ export function SupportPage() {
             rel="noreferrer"
             className="dt-link-pill -ml-3 px-3 py-1 text-xs text-primary-text"
           >
-            <Instagram className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={Instagram} size={14} />
             {STORE_INFO.INSTAGRAM_HANDLE}
           </a>
         </div>

@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Copy,
   Edit2,
   FolderOpen,
   FolderPlus,
@@ -23,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { buildProductRoute } from '../../../constants/route-paths.constant.js';
 import { useToastController } from '../../../controllers/toast.controller.js';
 import { getProductImage, isProductInStock } from '../../../models/product.model.js';
 import {
@@ -41,6 +43,8 @@ import { formatPrice } from '../../../utils/format-price.util.js';
 import { slugify } from '../../../utils/slugify.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
+import { KebabMenu } from '../common/kebab-menu.view.jsx';
 import { ProductVisual } from '../common/product-visual.view.jsx';
 
 const WIZARD_STEPS = [
@@ -500,15 +504,29 @@ export function AdminProductsTab({
     }
   };
 
+  const handleCopyProductValue = async (value, label) => {
+    const clean = String(value || '').trim();
+    if (!clean) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(clean);
+      }
+      showToast({ message: `Copied ${label}: ${clean}`, type: 'success' });
+    } catch {
+      showToast({ message: `${label}: ${clean}`, type: 'info' });
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* Toolbar & Filters */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-              aria-hidden="true"
+            <Icon
+              icon={Search}
+              size="dense"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
             />
             <input
               type="search"
@@ -548,7 +566,7 @@ export function AdminProductsTab({
 
         <div data-admin-tour="admin-products-add">
           <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Plus} size="dense" />
             Add New Product
           </Button>
         </div>
@@ -566,7 +584,7 @@ export function AdminProductsTab({
                 {form.id ? `Edit Product: ${form.name}` : 'Add New Product (Step-by-Step)'}
               </h3>
               <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-signal-text">
-                <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Icon icon={FolderOpen} size={14} className="shrink-0" />
                 {targetFolderPath}
               </p>
             </div>
@@ -576,7 +594,7 @@ export function AdminProductsTab({
               aria-label="Close product form"
               className="rounded-control p-1 text-text-muted hover:bg-surface hover:text-text"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={X} size="dense" />
             </button>
           </div>
 
@@ -609,7 +627,7 @@ export function AdminProductsTab({
                     <p className="text-[11px] text-text-muted">{hint}</p>
                   </div>
                   {isCompleted && (
-                    <Check className="h-4 w-4 text-success-text" aria-hidden="true" />
+                    <Icon icon={Check} size="dense" className="text-success-text" />
                   )}
                 </button>
               );
@@ -638,7 +656,7 @@ export function AdminProductsTab({
                   variant="secondary"
                   onClick={() => setInlineBrandOpen((prev) => !prev)}
                 >
-                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={FolderPlus} size={14} />
                   {inlineBrandOpen ? 'Choose Existing Brand' : '+ Create New Brand Folder'}
                 </Button>
               </div>
@@ -721,7 +739,7 @@ export function AdminProductsTab({
                   <div className="flex flex-col justify-end">
                     <div className="rounded-control border border-border bg-surface-2/60 p-3 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-text">
-                        <Tag className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                        <Icon icon={Tag} size={14} className="text-primary-text" />
                         Selected Folder:
                       </span>
                       <p className="mt-1 font-mono text-[11px] text-signal-text">
@@ -738,7 +756,7 @@ export function AdminProductsTab({
                 </Button>
                 <Button type="button" size="sm" onClick={handleAdvanceToStep2}>
                   Next: Create Item Folder &amp; Specs
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={ArrowRight} size="dense" />
                 </Button>
               </div>
             </div>
@@ -955,7 +973,7 @@ export function AdminProductsTab({
 
               <div className="flex justify-between gap-2 pt-2">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setWizardStep(1)}>
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={ArrowLeft} size="dense" />
                   Back: Brand
                 </Button>
                 <Button
@@ -965,7 +983,7 @@ export function AdminProductsTab({
                   onClick={handleAdvanceToStep3}
                 >
                   Create Item Folder &amp; Upload Images
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={ArrowRight} size="dense" />
                 </Button>
               </div>
             </div>
@@ -980,7 +998,7 @@ export function AdminProductsTab({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-signal-text">
-                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    <Icon icon={ImagePlus} size="dense" />
                     Step 3: Item Images — Upload Files or Paste URLs ({combinedImages.length} /{' '}
                     {MAX_PRODUCT_IMAGES})
                   </p>
@@ -1000,7 +1018,7 @@ export function AdminProductsTab({
                       : ''
                   }`}
                 >
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Upload} size={14} />
                   {uploadingImages ? 'Uploading...' : 'Upload Product Images (Max 6)'}
                   <input
                     id="admin-prod-upload"
@@ -1131,7 +1149,7 @@ export function AdminProductsTab({
                             aria-label={`Remove image ${url}`}
                             className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted hover:text-danger-text"
                           >
-                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Icon icon={X} size={14} />
                           </button>
                         </div>
                       ))}
@@ -1142,7 +1160,7 @@ export function AdminProductsTab({
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setWizardStep(2)}>
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={ArrowLeft} size="dense" />
                   Back: Item Details
                 </Button>
 
@@ -1218,12 +1236,12 @@ export function AdminProductsTab({
                 >
                   {inStock ? (
                     <>
-                      <PackageX className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={PackageX} size="dense" />
                       Mark Out of Stock
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={CheckCircle2} size="dense" />
                       Set In Stock
                     </>
                   )}
@@ -1235,7 +1253,7 @@ export function AdminProductsTab({
                   variant="secondary"
                   onClick={() => openEdit(product)}
                 >
-                  <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Edit2} size="dense" />
                   Edit
                 </Button>
 
@@ -1245,9 +1263,55 @@ export function AdminProductsTab({
                   variant="danger"
                   onClick={() => handleDelete(product)}
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Trash2} size="dense" />
                   Delete
                 </Button>
+
+                <KebabMenu
+                  ariaLabel={`More actions for ${product.name}`}
+                  actions={[
+                    {
+                      id: 'toggle-stock',
+                      label: inStock ? 'Mark Out of Stock' : 'Set In Stock',
+                      icon: inStock ? PackageX : CheckCircle2,
+                      onSelect: () => handleToggleStock(product),
+                    },
+                    {
+                      id: 'edit',
+                      label: 'Edit Product',
+                      icon: Edit2,
+                      onSelect: () => openEdit(product),
+                    },
+                    ...(product.sku
+                      ? [
+                          {
+                            id: 'copy-sku',
+                            label: 'Copy SKU',
+                            icon: Copy,
+                            onSelect: () => handleCopyProductValue(product.sku, 'SKU'),
+                          },
+                        ]
+                      : []),
+                    {
+                      id: 'copy-link',
+                      label: 'Copy Link',
+                      icon: Copy,
+                      onSelect: () => {
+                        const path = buildProductRoute(product.categorySlug, product.slug);
+                        const url =
+                          typeof window !== 'undefined' ? `${window.location.origin}${path}` : path;
+                        handleCopyProductValue(url, 'product link');
+                      },
+                    },
+                    {
+                      id: 'delete',
+                      label: 'Delete Product',
+                      icon: Trash2,
+                      tone: 'danger',
+                      onSelect: () => handleDelete(product),
+                    },
+                  ]}
+                />
               </div>
             </div>
           );

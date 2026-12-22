@@ -78,6 +78,21 @@ export function buildSmtpConfig(sourceEnv, fallbackOrigins = clientOrigins) {
     ? parseClientOrigins(sourceEnv.CLIENT_ORIGIN)
     : fallbackOrigins;
 
+  const rawVercelUrl = String(
+    sourceEnv.VERCEL_PROJECT_PRODUCTION_URL || sourceEnv.VERCEL_URL || ''
+  ).trim();
+  const inferredVercelUrl = rawVercelUrl
+    ? /^https?:\/\//i.test(rawVercelUrl)
+      ? rawVercelUrl
+      : `https://${rawVercelUrl}`
+    : '';
+  const resolvedStoreUrl =
+    String(sourceEnv.STORE_BASE_URL || '').trim() ||
+    (sourceEnv.CLIENT_ORIGIN ? origins[0] : '') ||
+    inferredVercelUrl ||
+    origins[0] ||
+    'http://localhost:5173';
+
   return {
     service: smtpService,
     host: smtpHost,
@@ -88,9 +103,7 @@ export function buildSmtpConfig(sourceEnv, fallbackOrigins = clientOrigins) {
     fromName: String(sourceEnv.SMTP_FROM_NAME || 'GAME DEALS Nepal').trim(),
     fromEmail: String(sourceEnv.SMTP_FROM_EMAIL || smtpUser || 'no-reply@gamedeals.com.np').trim(),
     ownerEmails,
-    storeBaseUrl: String(sourceEnv.STORE_BASE_URL || origins[0] || 'http://localhost:5173')
-      .trim()
-      .replace(/\/+$/, ''),
+    storeBaseUrl: resolvedStoreUrl.replace(/\/+$/, ''),
     sendCustomerCopy:
       String(sourceEnv.SMTP_SEND_CUSTOMER_COPY || 'false')
         .trim()

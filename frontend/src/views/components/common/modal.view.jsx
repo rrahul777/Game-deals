@@ -8,6 +8,7 @@
 import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { useDialogA11y } from '../../../controllers/use-dialog-a11y.controller.js';
+import { Icon } from './icon.view.jsx';
 
 /**
  * Renders an always-mounted centered accessible dialog overlay.
@@ -69,7 +70,7 @@ export function Modal({ isOpen, onClose, title, maxWidthClass = 'max-w-2xl', chi
             aria-label={`Close ${title}`}
             className="flex h-9 w-9 items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={X} size="dense" />
           </button>
         </div>
         {children}

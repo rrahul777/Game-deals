@@ -5,12 +5,13 @@
  * @usedBy HardwareTesterPage.
  */
 
-import { Eraser, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eraser, RotateCcw } from 'lucide-react';
 import {
   triggerRippleOnPointerDown,
   useMouseTesterController,
 } from '../../../controllers/hardware-tester.controller.js';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const MOUSE_BUTTONS = [
   { code: 0, label: 'Left Click' },
@@ -165,8 +166,22 @@ function RealisticMouseGraphic({ pressedButtons, testedButtons, wheelDir }) {
 
       <div className="mt-2 flex items-center gap-3 font-mono text-[11px] text-slate-400">
         <span>Scroll Dir:</span>
-        <span className={wheelDir === 'up' ? 'font-bold text-signal' : ''}>↑ Up</span>
-        <span className={wheelDir === 'down' ? 'font-bold text-accent' : ''}>↓ Down</span>
+        <span
+          className={`inline-flex items-center gap-0.5 ${
+            wheelDir === 'up' ? 'font-bold text-signal' : ''
+          }`}
+        >
+          <Icon icon={ArrowUp} size={12} />
+          Up
+        </span>
+        <span
+          className={`inline-flex items-center gap-0.5 ${
+            wheelDir === 'down' ? 'font-bold text-accent' : ''
+          }`}
+        >
+          <Icon icon={ArrowDown} size={12} />
+          Down
+        </span>
       </div>
     </div>
   );
@@ -213,11 +228,11 @@ export function MouseTester({ isActive = true }) {
 
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" onClick={clearCanvasTrail}>
-            <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={Eraser} size={14} />
             Clear
           </Button>
           <Button variant="secondary" size="sm" onClick={resetMouseTest}>
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={RotateCcw} size={14} />
             Reset
           </Button>
         </div>
@@ -316,12 +331,20 @@ export function MouseTester({ isActive = true }) {
 
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-2.5 py-1 text-text">
                 Scroll{' '}
-                <span key={`up-${scrollCount.up}`} className="dt-check-pop text-signal-text">
-                  ↑ {scrollCount.up}
+                <span
+                  key={`up-${scrollCount.up}`}
+                  className="dt-check-pop inline-flex items-center gap-0.5 text-signal-text"
+                >
+                  <Icon icon={ArrowUp} size={12} />
+                  {scrollCount.up}
                 </span>{' '}
                 /{' '}
-                <span key={`dn-${scrollCount.down}`} className="dt-check-pop text-primary-text">
-                  ↓ {scrollCount.down}
+                <span
+                  key={`dn-${scrollCount.down}`}
+                  className="dt-check-pop inline-flex items-center gap-0.5 text-primary-text"
+                >
+                  <Icon icon={ArrowDown} size={12} />
+                  {scrollCount.down}
                 </span>
               </span>
             </div>

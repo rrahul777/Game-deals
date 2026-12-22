@@ -5,13 +5,18 @@
  * @usedBy AppRoutes.
  */
 
-import { ChevronRight, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { STORAGE_KEYS } from '../../constants/app-config.constant.js';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
+import { useHeaderScrollController } from '../../controllers/header-scroll.controller.js';
 import { useProductFilterController } from '../../controllers/product-filter.controller.js';
 import { useProductListController } from '../../controllers/product-list.controller.js';
+import { useSidebarCollapse } from '../../controllers/use-sidebar-collapse.controller.js';
+import { Breadcrumb } from '../components/common/breadcrumb.view.jsx';
 import { ErrorRetry } from '../components/common/error-retry.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 import { ProductGridSkeleton } from '../components/common/skeleton.view.jsx';
 import { BrandPills } from '../components/listing/brand-pills.view.jsx';
 import { EmptyResults } from '../components/listing/empty-results.view.jsx';
@@ -29,6 +34,9 @@ import { NotFoundPage } from './not-found.page.jsx';
 export function ProductListingPage() {
   const { category: routeCategorySlug, brand: routeBrandSlug } = useParams();
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const isToolbarVisible = useHeaderScrollController(mobileSheetOpen);
+  const { isCollapsed: isSidebarCollapsed, toggleCollapsed: toggleSidebarCollapsed } =
+    useSidebarCollapse(STORAGE_KEYS.FILTER_SIDEBAR_COLLAPSED, false);
 
   const { products, categories, brands, isLoading, error, retry } = useProductListController();
 
@@ -81,6 +89,20 @@ export function ProductListingPage() {
     activeFilterCount,
   };
 
+  const breadcrumbItems = activeCategoryMeta
+    ? [
+        { label: 'Home', to: ROUTE_PATHS.HOME },
+        { label: 'All Gear', to: ROUTE_PATHS.PRODUCTS },
+        { label: activeCategoryMeta.name },
+      ]
+    : activeBrandMeta
+      ? [
+          { label: 'Home', to: ROUTE_PATHS.HOME },
+          { label: 'Brands', to: ROUTE_PATHS.BRANDS },
+          { label: activeBrandMeta.name },
+        ]
+      : [{ label: 'Home', to: ROUTE_PATHS.HOME }, { label: 'All Gear' }];
+
   return (
     <div className="dt-container py-8 md:py-12">
       {/* Upgraded Atmospheric Header Banner */}
@@ -100,22 +122,11 @@ export function ProductListingPage() {
 
         <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs">
-              <Link
-                to={ROUTE_PATHS.HOME}
-                className="dt-link-pill -ml-3 px-3 py-1 text-xs text-text-muted"
-              >
-                Home
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
-              <span className="rounded-pill border border-border bg-surface-2 px-3 py-1 font-medium text-text">
-                {pageTitle}
-              </span>
-            </nav>
+            <Breadcrumb items={breadcrumbItems} />
 
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary-text">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                <Icon icon={Sparkles} size="dense" />
                 {activeCategoryMeta
                   ? 'Category Showcase'
                   : activeBrandMeta
@@ -154,18 +165,33 @@ export function ProductListingPage() {
       {/* Storefront Tiered Free Games Promo Strip */}
       <FreeGamesPromoBanner variant="shop" />
 
-      {/* Main Layout: Scrollable Desktop Sidebar + Controls & Grid */}
-      <div className="grid gap-8 lg:grid-cols-12">
-        <aside className="hidden lg:col-span-3 lg:block">
+      {/* Main Layout: Collapsible Desktop Sidebar + Controls & Grid */}
+      <div
+        className={`dt-sidebar-grid grid gap-8 ${
+          isSidebarCollapsed
+            ? 'lg:grid-cols-[72px_minmax(0,1fr)]'
+            : 'lg:grid-cols-[280px_minmax(0,1fr)]'
+        }`}
+      >
+        <aside className="hidden min-w-0 lg:block">
           <div
             data-lenis-prevent
-            className="dt-card dt-thin-scroll sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto p-5"
+            className={`dt-card sticky top-24 ${
+              isSidebarCollapsed
+                ? 'overflow-visible p-3'
+                : 'dt-thin-scroll max-h-[calc(100vh-7rem)] overflow-y-auto p-5'
+            }`}
           >
-            <FilterSidebar {...filterSidebarProps} />
+            <FilterSidebar
+              {...filterSidebarProps}
+              collapsible
+              isCollapsed={isSidebarCollapsed}
+              onToggleCollapse={toggleSidebarCollapsed}
+            />
           </div>
         </aside>
 
-        <div className="min-w-0 space-y-6 lg:col-span-9">
+        <div className="min-w-0 space-y-6">
           {/* Quick Brand Pills (hidden when already locked to a brand route) */}
           {!activeBrandMeta && (
             <BrandPills
@@ -175,15 +201,22 @@ export function ProductListingPage() {
             />
           )}
 
-          {/* Top Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Sticky Top Controls Bar (hides on scroll down, returns on scroll up) */}
+          <div
+            data-visible={isToolbarVisible ? 'true' : 'false'}
+            className={`sticky top-[76px] z-20 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-3.5 py-2.5 shadow-sm will-change-transform transition-[transform,opacity] duration-[var(--dur-medium)] ease-[var(--ease-out)] ${
+              isToolbarVisible
+                ? 'translate-y-0 opacity-100'
+                : '-translate-y-[calc(100%+88px)] opacity-0 pointer-events-none'
+            }`}
+          >
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileSheetOpen(true)}
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-control border border-border bg-surface px-3.5 text-sm font-medium text-text lg:hidden"
               >
-                <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Icon icon={SlidersHorizontal} size="dense" className="text-primary" />
                 Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
               </button>
 
@@ -200,7 +233,13 @@ export function ProductListingPage() {
               </p>
             </div>
 
-            <SortDropdown value={filters.sort} onChange={setSort} />
+            <SortDropdown
+              value={filters.sort}
+              onChange={setSort}
+              onOpenFilters={() => setMobileSheetOpen(true)}
+              onClearFilters={clearFilters}
+              activeFilterCount={activeFilterCount}
+            />
           </div>
 
           {/* Product Grid / States */}

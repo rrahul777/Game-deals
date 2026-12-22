@@ -1,17 +1,21 @@
 /**
  * @file src/views/pages/hardware-tester.page.jsx
- * @description Test Gear utility (/hardware-tester) with persistent tab state for ANSI Keyboard, Pointer-Trail Mouse, Controller, and Stereo Speaker diagnostics.
+ * @description Test Gear utility (/hardware-tester) with sliding side-rail marker on desktop, touch swipe tabs on mobile, and persistent state across Keyboard, Mouse, Controller, and Audio diagnostics.
  * @layer View
  * @usedBy AppRoutes.
  */
 
 import { Gamepad2, Headphones, Keyboard, Mouse } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
 import {
   TESTER_TABS,
   useTesterTabController,
 } from '../../controllers/hardware-tester.controller.js';
+import { useSlidingIndicator } from '../../controllers/use-sliding-indicator.controller.js';
+import { useSwipeTabs } from '../../controllers/use-swipe-tabs.controller.js';
+import { Icon } from '../components/common/icon.view.jsx';
 import { RgbLightLine } from '../components/common/rgb-light-line.view.jsx';
 import { AudioTester } from '../components/hardware-tester/audio-tester.view.jsx';
 import { ControllerTester } from '../components/hardware-tester/controller-tester.view.jsx';
@@ -26,11 +30,34 @@ const TAB_ICONS = {
 };
 
 /**
- * Renders the Test Gear page with responsive sidebar/top-scroller navigation while keeping tab state alive across switches.
+ * Renders the Test Gear page with responsive side-rail marker, swipeable tabs, and persistent panel state.
  * @returns {JSX.Element} Test Gear page view.
  */
 export function HardwareTesterPage() {
   const { activeTab, setActiveTab } = useTesterTabController();
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? Boolean(window.matchMedia?.('(min-width: 1024px)')?.matches) : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  const { containerRef, indicatorRef, registerItem } = useSlidingIndicator(activeTab, {
+    orientation: isDesktop ? 'vertical' : 'horizontal',
+  });
+
+  const { panelRef, selectTab, registerTabButton, handleTabKeyDown, swipeHandlers } = useSwipeTabs({
+    tabs: TESTER_TABS,
+    activeTab,
+    onChangeTab: setActiveTab,
+    orientation: isDesktop ? 'vertical' : 'horizontal',
+  });
 
   return (
     <div className="dt-container space-y-8 py-8 md:py-12">
@@ -53,28 +80,55 @@ export function HardwareTesterPage() {
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-12">
-        {/* Sidebar tabs on desktop, horizontal top scroller on mobile */}
+        {/* Sidebar tabs with vertical gliding rail marker on desktop; sliding pill scroller on mobile */}
         <aside className="min-w-0 lg:col-span-3">
           <nav
+            ref={containerRef}
+            role="tablist"
+            aria-orientation={isDesktop ? 'vertical' : 'horizontal'}
             aria-label="Hardware test categories"
-            className="dt-thin-scroll flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0"
+            className="dt-thin-scroll relative flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0 lg:pl-3"
           >
-            {TESTER_TABS.map((tab) => {
-              const Icon = TAB_ICONS[tab.id];
+            {/* Gliding active marker: vertical rail on desktop, horizontal highlight pill on mobile */}
+            <span
+              ref={indicatorRef}
+              aria-hidden="true"
+              className={
+                isDesktop
+                  ? 'dt-sliding-rail rounded-pill bg-primary'
+                  : 'dt-sliding-pill top-0 z-0 h-[46px] rounded-control bg-primary/15 ring-1 ring-primary/40'
+              }
+              style={{ opacity: 0 }}
+            />
+
+            {TESTER_TABS.map((tab, idx) => {
+              const TabIcon = TAB_ICONS[tab.id];
               const isSelected = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  id={`tester-tab-${tab.id}`}
+                  ref={(el) => {
+                    registerItem(tab.id)(el);
+                    registerTabButton(tab.id)(el);
+                  }}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`tester-panel-${tab.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => selectTab(tab.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, idx)}
                   aria-current={isSelected ? 'page' : undefined}
-                  className={`flex min-h-[46px] shrink-0 items-center gap-3 rounded-control border px-4 text-sm font-medium transition-colors ${
+                  className={`relative z-10 flex min-h-[46px] shrink-0 items-center gap-3 rounded-control border px-4 text-sm font-medium transition-colors ${
                     isSelected
-                      ? 'border-primary bg-primary text-white shadow-violet-glow'
+                      ? isDesktop
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-primary/50 text-primary-text'
                       : 'border-border bg-surface text-text-muted hover:border-primary/50 hover:text-text'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Icon icon={TabIcon} size="dense" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -83,17 +137,41 @@ export function HardwareTesterPage() {
         </aside>
 
         {/* Active Diagnostic Tool Stage — panels stay mounted to preserve progress across tab switches */}
-        <section className="dt-card min-w-0 p-5 sm:p-7 lg:col-span-9">
-          <div className={activeTab === 'keyboard' ? 'block' : 'hidden'}>
+        <section
+          ref={panelRef}
+          {...swipeHandlers}
+          className="dt-card min-w-0 touch-pan-y p-5 sm:p-7 lg:col-span-9"
+        >
+          <div
+            id="tester-panel-keyboard"
+            role="tabpanel"
+            aria-labelledby="tester-tab-keyboard"
+            className={activeTab === 'keyboard' ? 'block' : 'hidden'}
+          >
             <KeyboardTester isActive={activeTab === 'keyboard'} />
           </div>
-          <div className={activeTab === 'mouse' ? 'block' : 'hidden'}>
+          <div
+            id="tester-panel-mouse"
+            role="tabpanel"
+            aria-labelledby="tester-tab-mouse"
+            className={activeTab === 'mouse' ? 'block' : 'hidden'}
+          >
             <MouseTester isActive={activeTab === 'mouse'} />
           </div>
-          <div className={activeTab === 'controller' ? 'block' : 'hidden'}>
+          <div
+            id="tester-panel-controller"
+            role="tabpanel"
+            aria-labelledby="tester-tab-controller"
+            className={activeTab === 'controller' ? 'block' : 'hidden'}
+          >
             <ControllerTester isActive={activeTab === 'controller'} />
           </div>
-          <div className={activeTab === 'audio' ? 'block' : 'hidden'}>
+          <div
+            id="tester-panel-audio"
+            role="tabpanel"
+            aria-labelledby="tester-tab-audio"
+            className={activeTab === 'audio' ? 'block' : 'hidden'}
+          >
             <AudioTester isActive={activeTab === 'audio'} />
           </div>
         </section>

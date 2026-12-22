@@ -7,6 +7,7 @@
 
 import { MessageCircle } from 'lucide-react';
 import { buildWhatsAppCheckoutUrl } from '../../../utils/whatsapp-order-message.util.js';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders an external WhatsApp checkout anchor styled as a full-width action button.
@@ -40,7 +41,7 @@ export function WhatsAppCheckoutButton({
         disabled
         className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-control border border-border bg-surface-2 px-4 text-sm font-semibold text-text-muted opacity-55"
       >
-        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        <Icon icon={MessageCircle} size="dense" />
         {label}
       </button>
     );
@@ -63,7 +64,7 @@ export function WhatsAppCheckoutButton({
       rel="noreferrer"
       className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control border border-success/40 bg-success/15 px-4 text-sm font-semibold text-success transition-colors hover:bg-success hover:text-[#0B0D12]"
     >
-      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+      <Icon icon={MessageCircle} size="dense" />
       {label}
     </a>
   );

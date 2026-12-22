@@ -8,6 +8,7 @@
 import { Gamepad2 } from 'lucide-react';
 import { useState } from 'react';
 import { resolveMediaUrl } from '../../../services/api.service.js';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders crisp game cover artwork with automatic fallback to a high-contrast themed cover card.
@@ -52,7 +53,7 @@ export function GameCoverArt({ game, className = '', compact = false }) {
             className="flex items-center justify-center rounded-full border border-white/15 bg-black/50 p-2"
             style={{ color: accent }}
           >
-            <Gamepad2 className={compact ? 'h-4 w-4' : 'h-6 w-6'} aria-hidden="true" />
+            <Icon icon={Gamepad2} size={compact ? 'dense' : 24} />
           </span>
           {!compact && (
             <>

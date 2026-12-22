@@ -4,6 +4,7 @@
  */
 
 import crypto from 'node:crypto';
+import { env } from '../config/env.js';
 
 export const CAPTCHA_ALPHABET =
   '23456789ABCDEFGHJKMNPQRSTUVWXYZabdefhmnrt';
@@ -97,6 +98,15 @@ const GLYPH_PATHS = Object.freeze({
 });
 
 const captchaStore = new Map();
+const consumedStatelessNonces = new Map();
+
+function signStatelessCaptcha({ nonce, expiresAt, codeHash }) {
+  const secret = String(env.jwtSecret || 'gamedeals-dev-jwt-secret-change-me');
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`${nonce}.${expiresAt}.${codeHash}`)
+    .digest('hex');
+}
 
 function hashCaptchaCode(exactCode) {
   return crypto.createHash('sha256').update(exactCode).digest();
@@ -121,10 +131,20 @@ function evictExpiredAndTrim(nowMs) {
       captchaStore.delete(id);
     }
   }
+  for (const [nonce, expiresAt] of consumedStatelessNonces.entries()) {
+    if (expiresAt <= nowMs) {
+      consumedStatelessNonces.delete(nonce);
+    }
+  }
   while (captchaStore.size >= MAX_ACTIVE_CAPTCHAS) {
     const oldestKey = captchaStore.keys().next().value;
     if (!oldestKey) break;
     captchaStore.delete(oldestKey);
+  }
+  while (consumedStatelessNonces.size >= MAX_ACTIVE_CAPTCHAS * 2) {
+    const oldestNonce = consumedStatelessNonces.keys().next().value;
+    if (!oldestNonce) break;
+    consumedStatelessNonces.delete(oldestNonce);
   }
 }
 
@@ -248,11 +268,19 @@ export function createCaptchaChallenge(options = {}) {
 
   const ttlMs = Number.isFinite(Number(options.ttlMs)) ? Number(options.ttlMs) : CAPTCHA_TTL_MS;
   const code = generateChallengeCode();
-  const captchaId = crypto.randomUUID();
+  const hashBuffer = hashCaptchaCode(code);
+  const nonce = crypto.randomUUID();
+  const expiresAt = nowMs + ttlMs;
+  const signature = signStatelessCaptcha({
+    nonce,
+    expiresAt,
+    codeHash: hashBuffer.toString('hex'),
+  });
+  const captchaId = `${nonce}.${expiresAt}.${signature}`;
 
   captchaStore.set(captchaId, {
-    hashBuffer: hashCaptchaCode(code),
-    expiresAt: nowMs + ttlMs,
+    hashBuffer,
+    expiresAt,
   });
 
   const svgMarkup = renderCaptchaSvg(code, options.theme);
@@ -267,7 +295,8 @@ export function createCaptchaChallenge(options = {}) {
 
 /**
  * Verifies a user's CAPTCHA answer once and consumes the challenge immediately to prevent replay.
- * @param {string} captchaId - Challenge UUID returned by `createCaptchaChallenge`.
+ * Uses local store + HMAC-signed token fallback so multi-instance Vercel serverless cold starts work reliably.
+ * @param {string} captchaId - Challenge token returned by `createCaptchaChallenge`.
  * @param {string} userAnswer - User-entered verification characters.
  * @returns {{ ok: boolean, reason?: 'missing' | 'expired' | 'invalid' }} Verification result.
  */
@@ -278,27 +307,63 @@ export function verifyCaptchaChallenge(captchaId, userAnswer) {
   const entry = cleanId ? captchaStore.get(cleanId) : null;
   if (cleanId && entry) {
     captchaStore.delete(cleanId);
+    consumedStatelessNonces.set(cleanId, entry.expiresAt);
   }
 
   if (!cleanId || !cleanAnswer) {
     return { ok: false, reason: 'missing' };
   }
 
-  if (!entry) {
+  const nowMs = Date.now();
+
+  if (entry) {
+    if (entry.expiresAt <= nowMs) {
+      return { ok: false, reason: 'expired' };
+    }
+
+    const actualHash = hashCaptchaCode(cleanAnswer);
+    const expectedHash = entry.hashBuffer;
+
+    if (
+      actualHash.length !== expectedHash.length ||
+      !crypto.timingSafeEqual(actualHash, expectedHash)
+    ) {
+      return { ok: false, reason: 'invalid' };
+    }
+
+    return { ok: true };
+  }
+
+  if (consumedStatelessNonces.has(cleanId)) {
     return { ok: false, reason: 'invalid' };
   }
 
-  if (entry.expiresAt <= Date.now()) {
+  const parts = cleanId.split('.');
+  if (parts.length !== 3) {
+    return { ok: false, reason: 'invalid' };
+  }
+
+  const [nonce, expStr, providedSig] = parts;
+  const expiresAt = Number(expStr);
+  if (!nonce || !Number.isFinite(expiresAt) || !/^[0-9a-f]{64}$/i.test(providedSig || '')) {
+    return { ok: false, reason: 'invalid' };
+  }
+
+  consumedStatelessNonces.set(cleanId, expiresAt);
+
+  if (expiresAt <= nowMs) {
     return { ok: false, reason: 'expired' };
   }
 
-  const actualHash = hashCaptchaCode(cleanAnswer);
-  const expectedHash = entry.hashBuffer;
+  const expectedSig = signStatelessCaptcha({
+    nonce,
+    expiresAt,
+    codeHash: hashCaptchaCode(cleanAnswer).toString('hex'),
+  });
+  const providedBuf = Buffer.from(providedSig, 'hex');
+  const expectedBuf = Buffer.from(expectedSig, 'hex');
 
-  if (
-    actualHash.length !== expectedHash.length ||
-    !crypto.timingSafeEqual(actualHash, expectedHash)
-  ) {
+  if (providedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(providedBuf, expectedBuf)) {
     return { ok: false, reason: 'invalid' };
   }
 
@@ -311,4 +376,5 @@ export function verifyCaptchaChallenge(captchaId, userAnswer) {
  */
 export function clearCaptchaStore() {
   captchaStore.clear();
+  consumedStatelessNonces.clear();
 }

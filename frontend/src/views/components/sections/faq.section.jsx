@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { getFaqsSync } from '../../../services/product.service.js';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { GameDealsCopy } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the Home page FAQ accordion section.
@@ -51,12 +52,13 @@ export function FaqSection() {
                     <span className="font-heading text-base font-semibold text-text">
                       <GameDealsCopy text={faq.question} />
                     </span>
-                    <ChevronDown
-                      className={`h-5 w-5 shrink-0 text-primary transition-transform duration-[var(--dur-medium)] ${
+                    <Icon
+                      icon={ChevronDown}
+                      size="default"
+                      className={`text-primary transition-transform duration-[var(--dur-medium)] ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                       style={{ transitionTimingFunction: 'var(--ease-in-out)' }}
-                      aria-hidden="true"
                     />
                   </button>
                   <AccordionPanel id={panelId} isOpen={isOpen}>

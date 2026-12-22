@@ -6,6 +6,7 @@
  */
 
 import {
+  CheckCircle2,
   Copy,
   CreditCard,
   Gamepad2,
@@ -19,6 +20,7 @@ import {
   Send,
   User,
   Users,
+  X,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useToastController } from '../../../controllers/toast.controller.js';
@@ -30,6 +32,8 @@ import {
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
+import { KebabMenu } from '../common/kebab-menu.view.jsx';
 import { AdminNotificationBadge } from './admin-notification-badge.view.jsx';
 
 const ORDER_STATUS_OPTIONS = [
@@ -255,6 +259,22 @@ export function AdminOrdersTab({
     }
   };
 
+  const handleCopyText = useCallback(
+    async (value, label) => {
+      const clean = String(value || '').trim();
+      if (!clean) return;
+      try {
+        if (navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(clean);
+        }
+        showToast({ message: `Copied ${label}: ${clean}`, type: 'success' });
+      } catch {
+        showToast({ message: `${label}: ${clean}`, type: 'info' });
+      }
+    },
+    [showToast]
+  );
+
   const handleSendGameKeys = async (orderNumber, gameId = '') => {
     const targetKey = `${orderNumber}:${gameId || 'ALL'}`;
     setSendingKeyTarget(targetKey);
@@ -290,7 +310,7 @@ export function AdminOrdersTab({
             size="sm"
             onClick={() => setViewMode('orders')}
           >
-            <Package className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Package} size="dense" />
             <span>All Orders</span>
             <AdminNotificationBadge
               count={unreadOrdersCount}
@@ -303,7 +323,7 @@ export function AdminOrdersTab({
             size="sm"
             onClick={() => setViewMode('customers')}
           >
-            <Users className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Users} size="dense" />
             <span>By Specific Person</span>
             <AdminNotificationBadge
               count={unreadCustomersCount}
@@ -316,9 +336,10 @@ export function AdminOrdersTab({
             <button
               type="button"
               onClick={() => setSelectedCustomerEmail('')}
-              className="rounded-pill border border-signal/50 bg-signal/15 px-3 py-1.5 text-xs font-semibold text-signal-text hover:bg-signal/25"
+              className="inline-flex items-center gap-1.5 rounded-pill border border-signal/50 bg-signal/15 px-3 py-1.5 text-xs font-semibold text-signal-text hover:bg-signal/25"
             >
-              Customer: {selectedCustomerEmail} ✕
+              <span>Customer: {selectedCustomerEmail}</span>
+              <Icon icon={X} size="dense" />
             </button>
           )}
         </div>
@@ -326,9 +347,10 @@ export function AdminOrdersTab({
         {viewMode === 'orders' && (
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[220px] flex-1">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-                aria-hidden="true"
+              <Icon
+                icon={Search}
+                size="dense"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
               />
               <input
                 type="search"
@@ -382,7 +404,7 @@ export function AdminOrdersTab({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary-text">
-                        <User className="h-4 w-4" aria-hidden="true" />
+                        <Icon icon={User} size="dense" />
                       </span>
                       <div className="min-w-0">
                         <h4 className="truncate font-heading text-base font-bold text-text">
@@ -398,16 +420,52 @@ export function AdminOrdersTab({
                         ariaLabel={`${customer.recipientName}: ${unreadCount} unread orders`}
                       />
                       <Badge tone="signal">{customer.orderCount} orders</Badge>
+                      <KebabMenu
+                        ariaLabel={`Actions for ${customer.recipientName}`}
+                        actions={[
+                          {
+                            id: 'inspect',
+                            label: 'View Orders',
+                            icon: Package,
+                            onSelect: () => handleInspectCustomerOrders(customer),
+                          },
+                          {
+                            id: 'copy-email',
+                            label: 'Copy Email',
+                            icon: Mail,
+                            disabled: !customer.email,
+                            onSelect: () => handleCopyText(customer.email, 'email'),
+                          },
+                          {
+                            id: 'copy-phone',
+                            label: 'Copy Phone',
+                            icon: Phone,
+                            disabled: !customer.phone,
+                            onSelect: () => handleCopyText(`+977 ${customer.phone}`, 'phone'),
+                          },
+                          ...(unreadCount > 0
+                            ? [
+                                {
+                                  id: 'mark-viewed',
+                                  label: 'Mark Viewed',
+                                  icon: CheckCircle2,
+                                  onSelect: () =>
+                                    markOrdersAsViewed(customerUnreadOrdersMap.get(customerKey) || []),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
                     </div>
                   </div>
 
                   <div className="space-y-1 text-xs text-text-muted">
                     <p className="flex items-center gap-1.5">
-                      <Phone className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
+                      <Icon icon={Phone} size={14} className="text-signal-text" />
                       +977 {customer.phone}
                     </p>
                     <p className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                      <Icon icon={MapPin} size={14} className="text-primary-text" />
                       {customer.street}, {customer.city}, {customer.district}
                     </p>
                   </div>
@@ -420,7 +478,7 @@ export function AdminOrdersTab({
                     </span>
                     {customer.freeGamesCount > 0 && (
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-success-text">
-                        <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                        <Icon icon={Gamepad2} size={12} />
                         {customer.freeGamesCount} Free Game{customer.freeGamesCount > 1 ? 's' : ''}
                       </span>
                     )}
@@ -448,15 +506,25 @@ export function AdminOrdersTab({
                 const freeGamesCount = Array.isArray(order.freeGames) ? order.freeGames.length : 0;
                 const paymentMeta =
                   PAYMENT_STATUS_BADGES[order.payment?.status] || PAYMENT_STATUS_BADGES.cod_due;
+                const firstKeyCode = Array.isArray(order.gameKeys)
+                  ? order.gameKeys.find((k) => k?.keyCode)?.keyCode || ''
+                  : '';
                 return (
-                  <button
+                  <div
                     key={order.orderNumber}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     data-scroll-card
                     data-spotlight
                     data-testid={`admin-order-card-${order.orderNumber}`}
                     onClick={() => handleSelectOrderCard(order)}
-                    className={`dt-card dt-spotlight-surface w-full space-y-2 p-4 text-left transition-all duration-200 ${
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleSelectOrderCard(order);
+                      }
+                    }}
+                    className={`dt-card dt-spotlight-surface w-full cursor-pointer space-y-2 p-4 text-left transition-all duration-200 ${
                       isSelected
                         ? 'border-primary bg-primary/10 shadow-sm'
                         : isUnread
@@ -491,6 +559,53 @@ export function AdminOrdersTab({
                         >
                           {order.status}
                         </Badge>
+                        <KebabMenu
+                          ariaLabel={`Order actions for ${order.orderNumber}`}
+                          actions={[
+                            ...(firstKeyCode
+                              ? [
+                                  {
+                                    id: 'copy-key',
+                                    label: 'Copy Key',
+                                    icon: Copy,
+                                    onSelect: () => handleCopyGameKey(firstKeyCode),
+                                  },
+                                ]
+                              : []),
+                            ...(freeGamesCount > 0
+                              ? [
+                                  {
+                                    id: 'send-keys',
+                                    label: 'Send Game Keys',
+                                    icon: KeyRound,
+                                    onSelect: () => handleSendGameKeys(order.orderNumber),
+                                  },
+                                ]
+                              : []),
+                            {
+                              id: 'resend-email',
+                              label: 'Resend Email',
+                              icon: Send,
+                              onSelect: () => handleResendOrderEmail(order.orderNumber),
+                            },
+                            ...(!isOrderViewed(order)
+                              ? [
+                                  {
+                                    id: 'mark-viewed',
+                                    label: 'Mark Viewed',
+                                    icon: CheckCircle2,
+                                    onSelect: () => markOrdersAsViewed([order.orderNumber]),
+                                  },
+                                ]
+                              : []),
+                            {
+                              id: 'copy-order',
+                              label: 'Copy Order #',
+                              icon: Copy,
+                              onSelect: () => handleCopyText(order.orderNumber, 'order number'),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                     <div className="flex items-center justify-between text-xs">
@@ -507,12 +622,12 @@ export function AdminOrdersTab({
                     {freeGamesCount > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
                         <Badge tone="success">
-                          <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                          <Icon icon={Gamepad2} size="dense" />
                           {freeGamesCount} Free Game{freeGamesCount > 1 ? 's' : ''}
                         </Badge>
                       </div>
                     )}
-                  </button>
+                  </div>
                 );
               })
             )}
@@ -554,7 +669,7 @@ export function AdminOrdersTab({
                             : 'warning'
                       }
                     >
-                      <Mail className="h-3 w-3" aria-hidden="true" />
+                      <Icon icon={Mail} size={12} />
                       {activeOrder.emailNotification?.status === 'sent'
                         ? 'Order Email Sent'
                         : activeOrder.emailNotification?.status === 'failed'
@@ -567,7 +682,7 @@ export function AdminOrdersTab({
                       isLoading={resendingEmail}
                       onClick={() => handleResendOrderEmail(activeOrder.orderNumber)}
                     >
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={Send} size={14} />
                       Resend Order Email
                     </Button>
                     <select
@@ -599,11 +714,11 @@ export function AdminOrdersTab({
                       Customer Contact
                     </p>
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-text">
-                      <User className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                      <Icon icon={User} size="dense" className="text-primary-text" />
                       {activeOrder.address?.recipientName}
                     </p>
                     <p className="flex items-center gap-1.5 text-text-muted">
-                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={Mail} size={14} />
                       <a
                         href={`mailto:${activeOrder.email}`}
                         className="underline decoration-border underline-offset-2 hover:text-text"
@@ -612,7 +727,7 @@ export function AdminOrdersTab({
                       </a>
                     </p>
                     <p className="flex items-center gap-1.5 font-mono text-text-muted">
-                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={Phone} size={14} />
                       <a
                         href={`tel:+977${String(activeOrder.phone || '').replace(/[^\d]/g, '')}`}
                         className="font-semibold text-text hover:underline"
@@ -627,7 +742,7 @@ export function AdminOrdersTab({
                       Delivery Destination
                     </p>
                     <p className="flex items-start gap-1.5 text-text">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <Icon icon={MapPin} size={14} className="mt-0.5 shrink-0" />
                       <span>
                         {activeOrder.address?.street}, {activeOrder.address?.city},{' '}
                         {activeOrder.address?.district} (
@@ -672,9 +787,10 @@ export function AdminOrdersTab({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-text">
-                          <Gamepad2
-                            className={`h-4 w-4 ${hasFreeGames ? 'text-success-text' : 'text-text-muted'}`}
-                            aria-hidden="true"
+                          <Icon
+                            icon={Gamepad2}
+                            size="dense"
+                            className={hasFreeGames ? 'text-success-text' : 'text-text-muted'}
                           />
                           {hasFreeGames
                             ? `YES — Customer Claimed ${freeGamesList.length} Free Digital Game${freeGamesList.length > 1 ? 's' : ''}`
@@ -693,7 +809,7 @@ export function AdminOrdersTab({
                               isLoading={sendingKeyTarget === `${activeOrder.orderNumber}:ALL`}
                               onClick={() => handleSendGameKeys(activeOrder.orderNumber)}
                             >
-                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Icon icon={Send} size={14} />
                               {allKeysAlreadySent
                                 ? 'Resend Game Keys to Customer'
                                 : 'Send All Game Keys to Customer'}
@@ -770,7 +886,7 @@ export function AdminOrdersTab({
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="inline-flex items-center gap-2 text-xs font-medium text-text">
-                                <Gift className="h-3.5 w-3.5 text-success-text" aria-hidden="true" />
+                                <Icon icon={Gift} size={14} className="text-success-text" />
                                 <span>
                                   {game.title} ({game.platform})
                                 </span>
@@ -784,10 +900,7 @@ export function AdminOrdersTab({
                               <div className="flex flex-wrap items-center gap-2">
                                 {matchedKey?.keyCode ? (
                                   <span className="inline-flex items-center gap-1 rounded border border-border bg-surface px-2 py-0.5 font-mono font-bold text-text">
-                                    <KeyRound
-                                      className="h-3 w-3 text-signal-text"
-                                      aria-hidden="true"
-                                    />
+                                    <Icon icon={KeyRound} size={12} className="text-signal-text" />
                                     {matchedKey.keyCode}
                                   </span>
                                 ) : (
@@ -817,7 +930,7 @@ export function AdminOrdersTab({
                                     variant="secondary"
                                     onClick={() => handleCopyGameKey(matchedKey.keyCode)}
                                   >
-                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                    <Icon icon={Copy} size={12} />
                                     Copy Key
                                   </Button>
                                 )}
@@ -831,7 +944,7 @@ export function AdminOrdersTab({
                                     handleSendGameKeys(activeOrder.orderNumber, game.id)
                                   }
                                 >
-                                  <Send className="h-3 w-3" aria-hidden="true" />
+                                  <Icon icon={Send} size={12} />
                                   {isSentOrRedeemed ? 'Resend Key' : 'Send Key'}
                                 </Button>
                               </div>
@@ -848,7 +961,7 @@ export function AdminOrdersTab({
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="inline-flex items-center gap-1.5 font-semibold text-text">
-                          <CreditCard className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                          <Icon icon={CreditCard} size="dense" className="text-primary-text" />
                           Paid via: {activeOrder.paymentMethod}
                         </p>
                         <Badge

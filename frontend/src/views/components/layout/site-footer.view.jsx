@@ -5,7 +5,7 @@
  * @usedBy MainLayout.
  */
 
-import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FEATURE_FLAGS, STORE_INFO } from '../../../constants/app-config.constant.js';
 import {
@@ -14,6 +14,7 @@ import {
   buildCategoryRoute,
 } from '../../../constants/route-paths.constant.js';
 import { GameDealsLogo, GameDealsText } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const FOOTER_BRANDS = ['ajazz', 'logitech', 'razer', 'aula', 'keychron', 'gulikit', 'anker'];
 const FOOTER_CATEGORIES = [
@@ -46,15 +47,15 @@ export function SiteFooter() {
             </p>
             <div className="space-y-2 text-xs text-text-muted">
               <p className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Icon icon={MapPin} size="dense" className="text-primary" />
                 {STORE_INFO.LOCATION}
               </p>
               <p className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Icon icon={Phone} size="dense" className="text-primary" />
                 {STORE_INFO.PHONE_DISPLAY}
               </p>
               <p className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Icon icon={Mail} size="dense" className="text-primary" />
                 {STORE_INFO.EMAIL}
               </p>
             </div>
@@ -65,7 +66,7 @@ export function SiteFooter() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-control border border-border bg-surface-2 px-3 py-2 text-xs font-medium text-text hover:border-primary/60"
               >
-                <Instagram className="h-4 w-4 text-signal-text" aria-hidden="true" />
+                <Icon icon={Instagram} size="dense" className="text-signal-text" />
                 {STORE_INFO.INSTAGRAM_HANDLE}
               </a>
             </div>
@@ -89,7 +90,8 @@ export function SiteFooter() {
               ))}
               <li>
                 <Link to={ROUTE_PATHS.BRANDS} className="dt-link-pill -ml-3.5 text-primary-text">
-                  All brands →
+                  <span>All brands</span>
+                  <Icon icon={ArrowRight} size="dense" />
                 </Link>
               </li>
             </ul>
@@ -121,7 +123,8 @@ export function SiteFooter() {
                   to={ROUTE_PATHS.CATEGORIES}
                   className="dt-link-pill -ml-3.5 text-primary-text"
                 >
-                  All 20 categories →
+                  <span>All 20 categories</span>
+                  <Icon icon={ArrowRight} size="dense" />
                 </Link>
               </li>
             </ul>

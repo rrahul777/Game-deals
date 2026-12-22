@@ -5,7 +5,7 @@
  * @usedBy MainLayout.
  */
 
-import { Gift, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, Gift, ShoppingCart, X } from 'lucide-react';
 import { useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
@@ -15,6 +15,7 @@ import { useMagnetic } from '../../../controllers/use-magnetic.controller.js';
 import { calculateCartTotals } from '../../../models/cart.model.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { FreeGamesMilestoneBar } from '../promo/free-games-milestone-bar.view.jsx';
 import { CartItem } from './cart-item.view.jsx';
 import { FreeGiftCartItem } from './free-gift-cart-item.view.jsx';
@@ -96,7 +97,7 @@ export function CartDrawer() {
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-primary" aria-hidden="true" />
+            <Icon icon={ShoppingCart} size="default" className="text-primary" />
             <h2 className="font-heading text-lg font-bold text-text">
               Your Shopping Cart ({itemCount})
             </h2>
@@ -107,7 +108,7 @@ export function CartDrawer() {
             aria-label="Close cart drawer"
             className="flex h-10 w-10 items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <Icon icon={X} size="default" />
           </button>
         </div>
 
@@ -122,7 +123,7 @@ export function CartDrawer() {
                 <div className="space-y-2 rounded-card border border-success/35 bg-success/5 p-3">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success-text">
-                      <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={Gift} size="dense" />
                       Claimed Free Game ({selectedFreeGames.length})
                     </span>
                     <span className="font-mono text-xs font-semibold text-success-text">NPR 0</span>
@@ -145,7 +146,7 @@ export function CartDrawer() {
 
               <div className="flex flex-col items-center justify-center gap-4 py-8 text-center">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-text-muted">
-                  <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+                  <Icon icon={ShoppingCart} size="tab" />
                 </div>
                 <div className="space-y-1">
                   <p className="font-heading text-lg font-semibold text-text">Your cart is empty</p>
@@ -157,7 +158,7 @@ export function CartDrawer() {
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button onClick={handleBrowseGear}>Browse All Gear</Button>
                   <Button variant="secondary" onClick={() => openFreeGameModal(null, 'all')}>
-                    <Gift className="h-4 w-4 text-signal-text" aria-hidden="true" />
+                    <Icon icon={Gift} size="dense" className="text-signal-text" />
                     Free Game Vault
                   </Button>
                 </div>
@@ -183,7 +184,7 @@ export function CartDrawer() {
                 <div className="space-y-2 border-t border-border pt-4">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success-text">
-                      <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon icon={Gift} size="dense" />
                       Unlocked Free Games ({selectedFreeGames.length})
                     </span>
                     <span className="font-mono text-xs font-semibold text-success-text">NPR 0</span>
@@ -227,9 +228,10 @@ export function CartDrawer() {
               <Link
                 to={ROUTE_PATHS.CART}
                 onClick={closeDrawer}
-                className="font-semibold text-primary-text hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-primary-text hover:underline"
               >
-                View Full Cart →
+                View Full Cart
+                <Icon icon={ArrowRight} size="dense" />
               </Link>
             </div>
             <div className="space-y-2 pt-1">

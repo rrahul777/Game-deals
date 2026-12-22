@@ -11,6 +11,7 @@ import { ROUTE_PATHS } from '../../../constants/route-paths.constant.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the list of mock customer orders.
@@ -21,7 +22,7 @@ export function OrdersList({ orders = [] }) {
   if (orders.length === 0) {
     return (
       <div className="dt-card flex flex-col items-center justify-center gap-4 p-12 text-center">
-        <Package className="h-10 w-10 text-text-muted" aria-hidden="true" />
+        <Icon icon={Package} size={40} className="text-text-muted" />
         <div className="space-y-1">
           <h2 className="font-heading text-lg font-semibold text-text">No orders yet</h2>
           <p className="text-sm text-text-muted">

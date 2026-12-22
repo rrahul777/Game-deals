@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { buildBrandRoute, buildCategoryRoute } from '../../../constants/route-paths.constant.js';
 import { Button } from '../common/button.view.jsx';
 import { GameDealsText } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const CATEGORY_PLURALS = {
   keyboard: 'Keyboards',
@@ -163,7 +164,7 @@ export function EmptyResults({
   return (
     <div className="dt-card flex flex-col items-center justify-center gap-4 p-8 text-center sm:p-12">
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-primary">
-        <SearchX className="h-7 w-7" aria-hidden="true" />
+        <Icon icon={SearchX} size="tab" />
       </div>
       <div className="max-w-lg space-y-1.5">
         <h3 className="font-heading text-lg font-bold text-text sm:text-xl">{heading}</h3>
@@ -173,7 +174,7 @@ export function EmptyResults({
       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
         {!activeBrandMeta && selectedBrands.length > 0 && onClearFilterKey && (
           <Button variant="primary" size="sm" onClick={() => onClearFilterKey('brand')}>
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={SlidersHorizontal} size="dense" />
             {singleCategory
               ? `Show all ${formatCategoryPlural(singleCategory)}`
               : 'Change brand filter'}
@@ -182,7 +183,7 @@ export function EmptyResults({
 
         {!activeCategoryMeta && selectedCategories.length > 0 && onClearFilterKey && (
           <Button variant="primary" size="sm" onClick={() => onClearFilterKey('category')}>
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={SlidersHorizontal} size="dense" />
             {singleBrand ? `Show all ${singleBrand.name} gear` : 'Change category filter'}
           </Button>
         )}
@@ -191,7 +192,7 @@ export function EmptyResults({
           <Link to={buildBrandRoute(singleBrand.slug)}>
             <Button variant="secondary" size="sm">
               View all {singleBrand.name} ({singleBrandCount})
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={ArrowRight} size="dense" />
             </Button>
           </Link>
         )}
@@ -200,13 +201,13 @@ export function EmptyResults({
           <Link to={buildCategoryRoute(singleCategory.slug)}>
             <Button variant="secondary" size="sm">
               Browse {formatCategoryPlural(singleCategory)} ({singleCategoryCount})
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={ArrowRight} size="dense" />
             </Button>
           </Link>
         )}
 
         <Button variant="secondary" size="sm" onClick={onClearFilters}>
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <Icon icon={RotateCcw} size="dense" />
           Clear filters
         </Button>
       </div>

@@ -1,19 +1,29 @@
 /**
  * @file src/views/components/listing/filter-sidebar.view.jsx
- * @description Sidebar filter groups for NPR price ranges, brands, categories, and stock availability.
+ * @description Sidebar filter groups for NPR price ranges, brands, categories, and stock availability, with collapsible icon-only desktop rail and hover tooltips.
  * @layer View
  * @usedBy ProductListingPage and MobileFilterSheetView.
  */
 
+import {
+  Banknote,
+  CheckCircle2,
+  Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCcw,
+  Tag,
+} from 'lucide-react';
 import { useState } from 'react';
 import { PRICE_FILTER_RANGES } from '../../../constants/app-config.constant.js';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const COLLAPSED_LIST_LIMIT = 6;
 
 /**
- * Renders reusable checkbox filter sections for product listing.
+ * Renders reusable checkbox filter sections or a collapsed icon-only filter rail on desktop.
  * @param {object} props - Filter sidebar props.
  * @param {object} props.filters - Active filter state from ProductFilterController.
  * @param {Array<import('../../../models/category.model.js').Brand>} props.brands - Available brands.
@@ -23,6 +33,9 @@ const COLLAPSED_LIST_LIMIT = 6;
  * @param {(key: string, value: string) => void} props.onToggleFilter - Toggles a filter value.
  * @param {() => void} props.onClearFilters - Resets all active filters.
  * @param {number} props.activeFilterCount - Number of active filters.
+ * @param {boolean} [props.collapsible=false] - Enables desktop collapse toggle button.
+ * @param {boolean} [props.isCollapsed=false] - Renders icon-only rail when true.
+ * @param {() => void} [props.onToggleCollapse] - Toggles collapsed rail state.
  * @returns {JSX.Element} Filter sidebar form.
  */
 export function FilterSidebar({
@@ -34,6 +47,9 @@ export function FilterSidebar({
   onToggleFilter,
   onClearFilters,
   activeFilterCount,
+  collapsible = false,
+  isCollapsed = false,
+  onToggleCollapse,
 }) {
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -43,14 +59,122 @@ export function FilterSidebar({
   const baseCategories = categories.slice(0, COLLAPSED_LIST_LIMIT);
   const extraCategories = categories.slice(COLLAPSED_LIST_LIMIT);
 
+  const railGroups = [
+    {
+      id: 'price',
+      label: 'Price (NPR)',
+      icon: Banknote,
+      count: filters.priceRanges.length,
+    },
+    {
+      id: 'availability',
+      label: 'Availability',
+      icon: CheckCircle2,
+      count: filters.availability.length,
+    },
+    ...(!hideBrands
+      ? [{ id: 'brand', label: 'Brand', icon: Tag, count: filters.brands.length }]
+      : []),
+    ...(!hideCategories
+      ? [{ id: 'category', label: 'Category', icon: Layers, count: filters.categories.length }]
+      : []),
+  ];
+
+  if (collapsible && isCollapsed) {
+    return (
+      <div
+        data-rail-collapsed="true"
+        className="flex flex-col items-center gap-2.5 py-1"
+      >
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-expanded="false"
+          aria-label="Expand filters sidebar"
+          className="dt-rail-item flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface-2 text-text transition-colors hover:border-primary/50 hover:text-primary-text"
+        >
+          <Icon icon={PanelLeftOpen} size="default" />
+          <span
+            role="tooltip"
+            className="dt-rail-tooltip rounded-control border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text shadow-lg"
+          >
+            Expand filters
+          </span>
+        </button>
+
+        <div className="my-1 h-px w-7 bg-border" aria-hidden="true" />
+
+        {railGroups.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={`${group.label}${group.count > 0 ? ` (${group.count} active)` : ''}`}
+            className={`dt-rail-item relative flex h-10 w-10 items-center justify-center rounded-control border transition-colors ${
+              group.count > 0
+                ? 'border-primary/50 bg-primary/15 text-primary-text'
+                : 'border-transparent bg-surface-2/60 text-text-muted hover:border-border hover:text-text'
+            }`}
+          >
+            <Icon icon={group.icon} size="default" />
+            {group.count > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"
+              />
+            )}
+            <span
+              role="tooltip"
+              className="dt-rail-tooltip rounded-control border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text shadow-lg"
+            >
+              {group.label}
+              {group.count > 0 ? ` (${group.count})` : ''}
+            </span>
+          </button>
+        ))}
+
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={onClearFilters}
+            aria-label="Clear filters"
+            className="dt-rail-item mt-1 flex h-10 w-10 items-center justify-center rounded-control border border-danger/40 bg-danger/10 text-danger-text transition-colors hover:bg-danger hover:text-white"
+          >
+            <Icon icon={RotateCcw} size="dense" />
+            <span
+              role="tooltip"
+              className="dt-rail-tooltip rounded-control border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text shadow-lg"
+            >
+              Clear filters ({activeFilterCount})
+            </span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="font-heading text-base font-bold text-text">Filters</h2>
-        {activeFilterCount > 0 && (
-          <Button variant="ghost" size="sm" onClick={onClearFilters}>
-            Clear filters
-          </Button>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="font-heading text-base font-bold text-text">Filters</h2>
+          {activeFilterCount > 0 && (
+            <Button variant="ghost" size="sm" onClick={onClearFilters}>
+              Clear
+            </Button>
+          )}
+        </div>
+        {collapsible && onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-expanded="true"
+            aria-label="Collapse filters sidebar"
+            title="Collapse sidebar"
+            className="hidden h-8 w-8 items-center justify-center rounded-control border border-border bg-surface-2 text-text-muted transition-colors hover:border-primary/40 hover:text-text lg:inline-flex"
+          >
+            <Icon icon={PanelLeftClose} size="dense" />
+          </button>
         )}
       </div>
 

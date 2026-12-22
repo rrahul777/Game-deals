@@ -5,7 +5,7 @@
  * @usedBy AppRoutes.
  */
 
-import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
@@ -21,6 +21,7 @@ import { DeliveryLocationStep } from '../components/checkout/delivery-location-s
 import { OrderSummary } from '../components/checkout/order-summary.view.jsx';
 import { Button } from '../components/common/button.view.jsx';
 import { GameDealsLogo } from '../components/common/gamedeals-logo.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 import { FreeGamesMilestoneBar } from '../components/promo/free-games-milestone-bar.view.jsx';
 
 const CHECKOUT_STEPS = [
@@ -103,7 +104,7 @@ export function CheckoutPage() {
       <div className="dt-container py-16 text-center">
         <div className="mx-auto max-w-md space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-primary">
-            <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+            <Icon icon={ShoppingCart} size="tab" />
           </div>
           <h1 className="font-heading text-2xl font-bold text-text">Your cart is empty</h1>
           <p className="text-sm text-text-muted">
@@ -183,7 +184,7 @@ export function CheckoutPage() {
                 aria-label="Previous checkout step"
                 className="flex h-8 w-8 items-center justify-center rounded-control border border-border bg-surface text-text hover:border-primary/60 disabled:opacity-40"
               >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={ChevronLeft} size="dense" />
               </button>
               <button
                 type="button"
@@ -192,7 +193,7 @@ export function CheckoutPage() {
                 aria-label="Next checkout step"
                 className="flex h-8 w-8 items-center justify-center rounded-control border border-border bg-surface text-text hover:border-primary/60 disabled:opacity-40"
               >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={ChevronRight} size="dense" />
               </button>
             </div>
           </div>

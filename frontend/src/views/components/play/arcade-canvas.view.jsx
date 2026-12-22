@@ -5,10 +5,24 @@
  * @usedBy PlayGamePage.
  */
 
-import { Gamepad2, Heart, Pause, Play, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Gamepad2,
+  Heart,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Zap,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveArcadeConfigForGame } from '../../../models/arcade-game.model.js';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 const STAGE_W = 720;
 const STAGE_H = 420;
@@ -753,7 +767,7 @@ export function ArcadeGameCanvas({ game, onBestScoreChange }) {
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-pill border border-signal/40 bg-signal/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-signal-text">
-              <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+              <Icon icon={Gamepad2} size={12} />
               {modeMeta.editionLabel}
             </span>
             <span className="font-mono text-xs font-semibold text-text-muted">
@@ -768,16 +782,16 @@ export function ArcadeGameCanvas({ game, onBestScoreChange }) {
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-3 rounded-control border border-border bg-surface px-3 py-1.5 font-mono text-xs">
             <span className="inline-flex items-center gap-1 font-bold text-signal-text">
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Zap} size={14} />
               {hud.score}
             </span>
             <span className="inline-flex items-center gap-1 text-text-muted">
-              <Trophy className="h-3.5 w-3.5 text-warning-text" aria-hidden="true" />
+              <Icon icon={Trophy} size={14} className="text-warning-text" />
               Best: {hud.bestScore}
             </span>
             {modeId !== 'reflex-striker' && (
               <span className="inline-flex items-center gap-1 text-danger-text">
-                <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={Heart} size={14} />
                 {hud.hp}
               </span>
             )}
@@ -785,17 +799,17 @@ export function ArcadeGameCanvas({ game, onBestScoreChange }) {
 
           {playPhase === 'playing' ? (
             <Button variant="secondary" size="sm" onClick={() => setPlayPhase('paused')}>
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Pause} size={14} />
               Pause
             </Button>
           ) : playPhase === 'paused' ? (
             <Button variant="primary" size="sm" onClick={() => setPlayPhase('playing')}>
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Play} size={14} />
               Resume
             </Button>
           ) : (
             <Button variant="primary" size="sm" onClick={startFreshRun}>
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Play} size={14} />
               {playPhase === 'gameover' ? 'Play Again' : 'Start Playing'}
             </Button>
           )}
@@ -824,9 +838,9 @@ export function ArcadeGameCanvas({ game, onBestScoreChange }) {
               style={{ color: accentColor }}
             >
               {playPhase === 'gameover' ? (
-                <Trophy className="h-7 w-7" aria-hidden="true" />
+                <Icon icon={Trophy} size="tab" />
               ) : (
-                <Sparkles className="h-7 w-7" aria-hidden="true" />
+                <Icon icon={Sparkles} size="tab" />
               )}
             </span>
 
@@ -848,17 +862,17 @@ export function ArcadeGameCanvas({ game, onBestScoreChange }) {
               {playPhase === 'paused' ? (
                 <>
                   <Button variant="primary" size="md" onClick={() => setPlayPhase('playing')}>
-                    <Play className="h-4 w-4" aria-hidden="true" />
+                    <Icon icon={Play} size="dense" />
                     Resume Game
                   </Button>
                   <Button variant="secondary" size="md" onClick={startFreshRun}>
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <Icon icon={RotateCcw} size="dense" />
                     Restart
                   </Button>
                 </>
               ) : (
                 <Button variant="primary" size="md" onClick={startFreshRun}>
-                  <Play className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={Play} size="dense" />
                   {playPhase === 'gameover' ? 'Play Again' : 'Start Game'}
                 </Button>
               )}
@@ -876,47 +890,51 @@ export function ArcadeGameCanvas({ game, onBestScoreChange }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            aria-label="Move left"
             onPointerDown={holdKeyStart('ArrowLeft')}
             onPointerUp={holdKeyEnd('ArrowLeft')}
             onPointerLeave={holdKeyEnd('ArrowLeft')}
             onPointerCancel={holdKeyEnd('ArrowLeft')}
-            className="min-h-[38px] min-w-[44px] rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
+            className="inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
           >
-            ←
+            <Icon icon={ArrowLeft} size={14} />
           </button>
           {modeId === 'blade-arena' && (
             <>
               <button
                 type="button"
+                aria-label="Move up"
                 onPointerDown={holdKeyStart('ArrowUp')}
                 onPointerUp={holdKeyEnd('ArrowUp')}
                 onPointerLeave={holdKeyEnd('ArrowUp')}
                 onPointerCancel={holdKeyEnd('ArrowUp')}
-                className="min-h-[38px] min-w-[44px] rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
+                className="inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
               >
-                ↑
+                <Icon icon={ArrowUp} size={14} />
               </button>
               <button
                 type="button"
+                aria-label="Move down"
                 onPointerDown={holdKeyStart('ArrowDown')}
                 onPointerUp={holdKeyEnd('ArrowDown')}
                 onPointerLeave={holdKeyEnd('ArrowDown')}
                 onPointerCancel={holdKeyEnd('ArrowDown')}
-                className="min-h-[38px] min-w-[44px] rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
+                className="inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
               >
-                ↓
+                <Icon icon={ArrowDown} size={14} />
               </button>
             </>
           )}
           <button
             type="button"
+            aria-label="Move right"
             onPointerDown={holdKeyStart('ArrowRight')}
             onPointerUp={holdKeyEnd('ArrowRight')}
             onPointerLeave={holdKeyEnd('ArrowRight')}
             onPointerCancel={holdKeyEnd('ArrowRight')}
-            className="min-h-[38px] min-w-[44px] rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
+            className="inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-control border border-border bg-surface px-3 font-mono text-xs font-bold text-text active:bg-primary active:text-white"
           >
-            →
+            <Icon icon={ArrowRight} size={14} />
           </button>
           <button
             type="button"

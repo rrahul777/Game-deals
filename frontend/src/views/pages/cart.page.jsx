@@ -5,7 +5,7 @@
  * @usedBy AppRoutes (`/cart`).
  */
 
-import { ArrowRight, ChevronRight, Gamepad2, Gift, ShoppingBag } from 'lucide-react';
+import { ArrowRight, ChevronRight, Gamepad2, Gift, ShoppingCart } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
 import { useCartController, useFreeGamesPromotion } from '../../controllers/cart.controller.js';
@@ -15,6 +15,7 @@ import { CartItem } from '../components/cart/cart-item.view.jsx';
 import { FreeGiftCartItem } from '../components/cart/free-gift-cart-item.view.jsx';
 import { WhatsAppCheckoutButton } from '../components/cart/whatsapp-checkout-button.view.jsx';
 import { Button } from '../components/common/button.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 import { FreeGamesMilestoneBar } from '../components/promo/free-games-milestone-bar.view.jsx';
 
 /**
@@ -50,7 +51,7 @@ export function CartPage() {
           >
             Home
           </Link>
-          <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+          <Icon icon={ChevronRight} size={14} className="text-text-muted" />
           <span className="rounded-pill border border-border bg-surface-2 px-3 py-1 font-medium text-text">
             Shopping Cart
           </span>
@@ -87,7 +88,7 @@ export function CartPage() {
           {selectedFreeGames.length > 0 && (
             <div className="mx-auto max-w-2xl space-y-3">
               <h2 className="inline-flex items-center gap-2 font-heading text-lg font-bold text-text">
-                <Gift className="h-5 w-5 text-success-text" aria-hidden="true" />
+                <Icon icon={Gift} size="default" className="text-success-text" />
                 Claimed Free Game Rewards ({rewardProgressLabel})
               </h2>
               <ul className="space-y-3" aria-label="Claimed free gift games">
@@ -105,7 +106,7 @@ export function CartPage() {
 
           <div className="dt-card mx-auto max-w-lg space-y-4 p-10 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-primary">
-              <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+              <Icon icon={ShoppingCart} size="tab" />
             </div>
             <h2 className="font-heading text-2xl font-bold text-text">
               {selectedFreeGames.length > 0
@@ -121,7 +122,7 @@ export function CartPage() {
                 <Button>Browse All Gear</Button>
               </Link>
               <Button variant="secondary" onClick={() => openFreeGameModal(null, 'all')}>
-                <Gamepad2 className="h-4 w-4 text-signal-text" aria-hidden="true" />
+                <Icon icon={Gamepad2} size="dense" className="text-signal-text" />
                 Preview Free Games
               </Button>
             </div>
@@ -152,7 +153,7 @@ export function CartPage() {
             <div className="space-y-3 border-t border-border pt-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="inline-flex items-center gap-2 font-heading text-lg font-bold text-text">
-                  <Gift className="h-5 w-5 text-success-text" aria-hidden="true" />
+                  <Icon icon={Gift} size="default" className="text-success-text" />
                   Unlocked Free Game Rewards ({rewardProgressLabel})
                 </h2>
                 {tierStatus.activeTier > 0 && (
@@ -161,7 +162,7 @@ export function CartPage() {
                     size="sm"
                     onClick={() => openFreeGameModal(null, 'all')}
                   >
-                    <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                    <Icon icon={Gamepad2} size="dense" />
                     {canPickMore ? 'Select Free Game' : 'Manage Free Picks'}
                   </Button>
                 )}
@@ -245,7 +246,7 @@ export function CartPage() {
             <div className="space-y-2.5">
               <Button fullWidth size="lg" onClick={() => navigate(ROUTE_PATHS.CHECKOUT)}>
                 Proceed to Checkout
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={ArrowRight} size="dense" />
               </Button>
               <WhatsAppCheckoutButton
                 items={items}

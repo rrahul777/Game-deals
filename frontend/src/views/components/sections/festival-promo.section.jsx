@@ -9,6 +9,7 @@ import { ArrowRight, Mouse, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS, buildCategoryRoute } from '../../../constants/route-paths.constant.js';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the Festival Deals and Mouse & Mats dual promo spotlight cards.
@@ -35,7 +36,7 @@ export function FestivalPromoSection() {
           <div className="relative z-10 flex h-full flex-col justify-between gap-6">
             <div className="space-y-3">
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-accent/40 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-text">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={Sparkles} size="dense" />
                 Dashain & Tihar Setup Deals
               </span>
               <h3 data-scroll-heading className="font-heading text-2xl font-bold text-text">
@@ -51,9 +52,10 @@ export function FestivalPromoSection() {
               <Link to={ROUTE_PATHS.PRODUCTS}>
                 <Button variant="accent">
                   Shop Festive Deals
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
+                  <Icon
+                    icon={ArrowRight}
+                    size="dense"
+                    className="transition-transform duration-200 group-hover:translate-x-1"
                   />
                 </Button>
               </Link>
@@ -78,7 +80,7 @@ export function FestivalPromoSection() {
           <div className="relative z-10 flex h-full flex-col justify-between gap-6">
             <div className="space-y-3">
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-signal/40 bg-signal/15 px-3 py-1 text-xs font-semibold text-signal-text">
-                <Mouse className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={Mouse} size="dense" />
                 Mouse & Mats
               </span>
               <h3 data-scroll-heading className="font-heading text-2xl font-bold text-text">
@@ -94,7 +96,10 @@ export function FestivalPromoSection() {
                 <Button variant="secondary">Explore Mice</Button>
               </Link>
               <Link to={buildCategoryRoute('mousepads')}>
-                <Button variant="ghost">Browse Mousepads →</Button>
+                <Button variant="ghost">
+                  <span>Browse Mousepads</span>
+                  <Icon icon={ArrowRight} size="dense" />
+                </Button>
               </Link>
             </div>
           </div>

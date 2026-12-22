@@ -7,6 +7,7 @@
 
 import { Moon, Sun } from 'lucide-react';
 import { useThemeController } from '../../../controllers/theme.controller.js';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the fast GPU-composited dual-icon theme toggle button with crisp Sun/Moon rotation.
@@ -32,22 +33,22 @@ export function ThemeToggle({ className = '', style }) {
       <span
         data-theme-icon="true"
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] ${
           isDark ? 'scale-100 rotate-0 opacity-100' : 'scale-50 -rotate-45 opacity-0'
         }`}
       >
-        <Sun className="h-[19px] w-[19px] text-warning" strokeWidth={2.2} />
+        <Icon icon={Sun} size="default" className="text-warning" />
       </span>
 
       {/* Moon icon shown in light mode; rotates/scales cleanly on GPU */}
       <span
         data-theme-icon="true"
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] ${
           !isDark ? 'scale-100 rotate-0 opacity-100' : 'scale-50 rotate-45 opacity-0'
         }`}
       >
-        <Moon className="h-[18px] w-[18px] text-text" strokeWidth={2.2} />
+        <Icon icon={Moon} size="default" className="text-text" />
       </span>
     </button>
   );

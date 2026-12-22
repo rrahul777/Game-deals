@@ -8,6 +8,7 @@
 import { CheckCircle2, Star } from 'lucide-react';
 import { useCountUp } from '../../../controllers/use-count-up.controller.js';
 import { useInView } from '../../../controllers/use-in-view.controller.js';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders customer review summary bars and individual review cards.
@@ -36,14 +37,15 @@ export function ReviewList({ reviews, summary }) {
           <div className="space-y-0.5">
             <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
-                <Star
+                <Icon
                   key={star}
-                  className={`h-4 w-4 ${
+                  icon={Star}
+                  size="dense"
+                  className={
                     star <= Math.round(summary.average)
                       ? 'fill-warning text-warning'
                       : 'text-border'
-                  }`}
-                  aria-hidden="true"
+                  }
                 />
               ))}
             </div>
@@ -57,7 +59,10 @@ export function ReviewList({ reviews, summary }) {
             const ratio = summary.total > 0 ? count / summary.total : 0;
             return (
               <div key={star} className="flex items-center gap-2 text-xs">
-                <span className="w-6 font-mono text-text-muted">{star}★</span>
+                <span className="inline-flex w-7 items-center gap-0.5 font-mono text-text-muted">
+                  {star}
+                  <Icon icon={Star} size="dense" className="fill-warning text-warning" />
+                </span>
                 <div className="h-2 flex-1 overflow-hidden rounded-pill bg-surface-2">
                   <div
                     className="h-full w-full origin-left rounded-pill bg-primary transition-transform duration-700 ease-[var(--ease-out)]"
@@ -87,12 +92,13 @@ export function ReviewList({ reviews, summary }) {
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
+                      <Icon
                         key={star}
-                        className={`h-3.5 w-3.5 ${
+                        icon={Star}
+                        size="dense"
+                        className={
                           star <= review.rating ? 'fill-warning text-warning' : 'text-border'
-                        }`}
-                        aria-hidden="true"
+                        }
                       />
                     ))}
                   </div>
@@ -108,7 +114,7 @@ export function ReviewList({ reviews, summary }) {
                 <span>· {review.city}</span>
                 {review.verifiedPurchase && (
                   <span className="inline-flex items-center gap-1 text-success-text">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Icon icon={CheckCircle2} size="dense" />
                     Verified buyer
                   </span>
                 )}

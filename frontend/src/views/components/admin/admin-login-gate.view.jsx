@@ -16,6 +16,7 @@ import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
 import { CaptchaField } from '../common/captcha-field.view.jsx';
 import { GameDealsLogo } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the dedicated role-verified Administrator login card directly on `/admin`.
@@ -102,7 +103,7 @@ export function AdminLoginGate() {
         <div className="relative z-10 flex items-center justify-between gap-3 border-b border-border pb-4">
           <GameDealsLogo variant="full" size="sm" />
           <Badge tone="accent">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={ShieldCheck} size={14} />
             Admin Portal
           </Badge>
         </div>
@@ -161,9 +162,9 @@ export function AdminLoginGate() {
                 className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-control text-text-muted transition-colors hover:bg-surface hover:text-text"
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={EyeOff} size="dense" />
                 ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={Eye} size="dense" />
                 )}
               </button>
             </div>
@@ -198,7 +199,7 @@ export function AdminLoginGate() {
           )}
 
           <Button type="submit" fullWidth isLoading={isLoading}>
-            <Lock className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Lock} size="dense" />
             Sign In to Admin Dashboard
           </Button>
         </form>
@@ -208,7 +209,7 @@ export function AdminLoginGate() {
             to={ROUTE_PATHS.HOME}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-text"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={ArrowLeft} size={14} />
             Return to Storefront
           </Link>
         </div>

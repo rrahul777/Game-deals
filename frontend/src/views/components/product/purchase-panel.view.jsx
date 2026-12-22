@@ -12,7 +12,7 @@ import {
   Minus,
   Plus,
   ShieldCheck,
-  ShoppingBag,
+  ShoppingCart,
   Star,
   Truck,
   Zap,
@@ -30,6 +30,7 @@ import { calculateSavings, formatPrice } from '../../../utils/format-price.util.
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { ProductVisual } from '../common/product-visual.view.jsx';
 
 /**
@@ -154,7 +155,7 @@ export function PurchasePanel({
             </Link>
           </span>
           <span className="inline-flex items-center gap-1 rounded-pill border border-warning/30 bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-text">
-            <Star className="h-3.5 w-3.5 fill-warning text-warning" aria-hidden="true" />
+            <Icon icon={Star} size={14} className="fill-warning text-warning" />
             <span className="font-mono font-bold">{Number(product.rating || 4.8).toFixed(1)}</span>
             <span className="text-text-muted">
               ({Number(product.reviewCount || 0).toLocaleString()} ratings)
@@ -264,7 +265,7 @@ export function PurchasePanel({
               aria-label="Decrease quantity"
               className="flex h-11 w-11 items-center justify-center text-text-muted hover:text-text disabled:opacity-40"
             >
-              <Minus className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={Minus} size="dense" />
             </button>
             <span
               className="min-w-[40px] overflow-hidden text-center font-mono text-sm font-semibold text-text"
@@ -281,7 +282,7 @@ export function PurchasePanel({
               aria-label="Increase quantity"
               className="flex h-11 w-11 items-center justify-center text-text-muted hover:text-text disabled:opacity-40"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={Plus} size="dense" />
             </button>
           </div>
 
@@ -294,12 +295,12 @@ export function PurchasePanel({
           >
             {justAdded ? (
               <span className="dt-check-pop items-center gap-1.5">
-                <Check className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={Check} size="dense" />
                 Added
               </span>
             ) : (
               <>
-                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={ShoppingCart} size="dense" />
                 {inStock ? 'Add to Cart' : 'Sold out'}
               </>
             )}
@@ -315,7 +316,7 @@ export function PurchasePanel({
           disabled={!inStock}
           onClick={handleBuyNow}
         >
-          <Zap className="h-4 w-4 text-signal-text" aria-hidden="true" />
+          <Icon icon={Zap} size="dense" className="text-signal-text" />
           Buy Now · {formatPrice(effectivePrice * quantity)}
         </Button>
       </div>
@@ -326,14 +327,14 @@ export function PurchasePanel({
           to={ROUTE_PATHS.SHIPPING}
           className="inline-flex items-center gap-1.5 hover:text-text"
         >
-          <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
+          <Icon icon={Truck} size="dense" className="text-primary" />
           Delivery in Nepal
         </Link>
         <Link
           to={ROUTE_PATHS.WARRANTY}
           className="inline-flex items-center gap-1.5 hover:text-text"
         >
-          <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+          <Icon icon={ShieldCheck} size="dense" className="text-primary" />
           {product.warranty || '1-Year Warranty'}
         </Link>
         <button
@@ -341,7 +342,7 @@ export function PurchasePanel({
           onClick={handleCompare}
           className="inline-flex items-center gap-1.5 hover:text-text"
         >
-          <GitCompareArrows className="h-4 w-4 text-signal-text" aria-hidden="true" />
+          <Icon icon={GitCompareArrows} size="dense" className="text-signal-text" />
           Compare gear
         </button>
       </div>
@@ -356,12 +357,13 @@ export function PurchasePanel({
           className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-semibold text-text"
         >
           <span>Payment & delivery</span>
-          <ChevronDown
-            className={`h-4 w-4 text-text-muted transition-transform duration-[var(--dur-medium)] ${
+          <Icon
+            icon={ChevronDown}
+            size="dense"
+            className={`text-text-muted transition-transform duration-[var(--dur-medium)] ${
               paymentInfoOpen ? 'rotate-180' : ''
             }`}
             style={{ transitionTimingFunction: 'var(--ease-in-out)' }}
-            aria-hidden="true"
           />
         </button>
         <AccordionPanel id="pdp-payment-delivery-panel" isOpen={paymentInfoOpen}>

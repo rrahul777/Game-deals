@@ -17,6 +17,7 @@ import { AdminSessionGuard } from '../components/admin/admin-session-guard.view.
 import { ScrollProgress } from '../components/common/scroll-progress.view.jsx';
 import { ToastBanner } from '../components/common/toast.view.jsx';
 import { MobileTabBar } from '../components/layout/mobile-tab-bar.view.jsx';
+import { RadialMenu } from '../components/layout/radial-menu.view.jsx';
 import { SearchModal } from '../components/layout/search-modal.view.jsx';
 import { SiteFooter } from '../components/layout/site-footer.view.jsx';
 import { SiteHeader } from '../components/layout/site-header.view.jsx';
@@ -67,6 +68,7 @@ export function MainLayout() {
       </main>
 
       <SiteFooter />
+      <RadialMenu />
       <MobileTabBar />
       <CartDrawer />
       <LineupIntroModal />

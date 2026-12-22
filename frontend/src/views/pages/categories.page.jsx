@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { ROUTE_PATHS, buildCategoryRoute } from '../../constants/route-paths.constant.js';
 import { useProductListController } from '../../controllers/product-list.controller.js';
 import { GameDealsText } from '../components/common/gamedeals-logo.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 
 /**
  * Renders the categories directory page.
@@ -59,9 +60,10 @@ export function CategoriesPage() {
               </div>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary-text">
                 Browse {cat.name}
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
+                <Icon
+                  icon={ArrowRight}
+                  size={14}
+                  className="transition-transform duration-200 group-hover:translate-x-1"
                 />
               </span>
             </Link>

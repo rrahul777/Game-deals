@@ -19,6 +19,7 @@ import { formatPrice } from '../../utils/format-price.util.js';
 import { AccordionPanel } from '../components/common/accordion-panel.view.jsx';
 import { Badge } from '../components/common/badge.view.jsx';
 import { Button } from '../components/common/button.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 import { ProductVisual } from '../components/common/product-visual.view.jsx';
 
 /**
@@ -198,12 +199,12 @@ export function ComparePage() {
               aria-controls="compare-third-slot-panel"
               onClick={enableThirdSlot}
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Plus} size={14} />
               Add third product
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={clearCompare}>
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={RotateCcw} size={14} />
             Clear all
           </Button>
         </div>
@@ -299,15 +300,12 @@ export function ComparePage() {
                           isTopRated ? 'text-signal-text' : 'text-text'
                         }`}
                       >
-                        <Star
-                          className="h-3.5 w-3.5 fill-warning text-warning"
-                          aria-hidden="true"
-                        />
+                        <Icon icon={Star} size={14} className="fill-warning text-warning" />
                         {product.rating.toFixed(1)}
                       </span>
                       {isTopRated && (
                         <Badge tone="signal" className="dt-check-pop ml-2">
-                          <Trophy className="h-3 w-3" aria-hidden="true" /> Top Rated
+                          <Icon icon={Trophy} size={12} /> Top Rated
                         </Badge>
                       )}
                     </td>

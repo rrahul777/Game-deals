@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "description": "GAME DEALS full-stack repository with separated frontend/ (React + Vite) and backend/ (Express + MongoDB)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",

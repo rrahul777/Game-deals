@@ -6,6 +6,7 @@
  */
 
 import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { Icon } from './icon.view.jsx';
 
 /**
  * Renders a server-issued SVG CAPTCHA image challenge with refresh and 5-character input.
@@ -37,7 +38,7 @@ export function CaptchaField({
           htmlFor={inputId}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-text"
         >
-          <ShieldCheck className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
+          <Icon icon={ShieldCheck} size="dense" className="text-signal-text" />
           Security Verification Code
         </label>
         <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
@@ -73,9 +74,10 @@ export function CaptchaField({
           title="Get a new security code"
           className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface-2 px-3 text-xs font-semibold text-text transition-colors hover:border-signal/60 hover:bg-surface-2/80 disabled:opacity-50"
         >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-            aria-hidden="true"
+          <Icon
+            icon={RefreshCw}
+            size="dense"
+            className={loading ? 'animate-spin' : ''}
           />
           <span className="hidden sm:inline">Refresh</span>
         </button>

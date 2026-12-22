@@ -7,13 +7,19 @@ import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import fs from 'node:fs/promises';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { env } from '../config/env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const defaultUploadsDir = path.resolve(__dirname, '..', '..', 'uploads');
+const isServerlessRuntime = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NOW_REGION
+);
+const defaultUploadsDir = isServerlessRuntime
+  ? path.join(os.tmpdir(), 'gamedeals-uploads')
+  : path.resolve(__dirname, '..', '..', 'uploads');
 const defaultOptimizedDir = path.join(defaultUploadsDir, 'optimized');
 
 const MAX_REMOTE_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -450,7 +456,13 @@ export async function importAndOptimizeImageUrl(rawUrl, options = {}) {
     }
 
     if (contentType === 'image/svg+xml') {
+      response.body?.cancel?.().catch(() => {});
       return trimmed;
+    }
+
+    if (isServerlessRuntime) {
+      response.body?.cancel?.().catch(() => {});
+      return currentUrl;
     }
 
     try {

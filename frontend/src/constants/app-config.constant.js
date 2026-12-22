@@ -31,6 +31,8 @@ export const STORAGE_KEYS = Object.freeze({
   AUTH_TOKEN: 'gamedeals_auth_token_v1',
   ORDERS: 'gamedeals_orders_v1',
   REGISTERED_USERS: 'gamedeals_users_v1',
+  ADMIN_SIDEBAR_COLLAPSED: 'gamedeals_admin_sidebar_collapsed_v1',
+  FILTER_SIDEBAR_COLLAPSED: 'gamedeals_filter_sidebar_collapsed_v1',
 });
 
 export const SERVICE_SIMULATION = Object.freeze({

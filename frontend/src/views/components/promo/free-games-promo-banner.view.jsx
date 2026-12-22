@@ -24,6 +24,7 @@ import { COOKIE_KEYS, getCookie, setCookie } from '../../../utils/cookie.util.js
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { Reveal } from '../common/reveal.view.jsx';
 import { FreeGamesGiftStage } from './free-games-gift-stage.view.jsx';
 
@@ -245,7 +246,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="signal" className="font-semibold">
-                <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={Gift} size={14} />
                 FREE GAMES ON GEAR ORDERS
               </Badge>
               {tierStatus.activeTier > 0 ? (
@@ -278,13 +279,13 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
               size="sm"
               onClick={handleOpenSelectFreeGame}
             >
-              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={Gamepad2} size="dense" />
               {canPickMore && tierStatus.maxPicks === 1
                 ? `Select Free Game (${remainingPicks})`
                 : 'Select Free Game'}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => handleOpenLineup('all')}>
-              <List className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={List} size="dense" />
               Preview Free Game Lineup
             </Button>
           </div>
@@ -349,30 +350,30 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                 <div className="relative z-30 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7C5CFF]/55 bg-[#1B1540]/85 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#ECE9FF]">
-                      <Gift className="h-3 w-3 text-[#A78BFA]" aria-hidden="true" />
+                      <Icon icon={Gift} size={12} className="text-[#A78BFA]" />
                       FREE DIGITAL GAMES
                     </span>
 
                     {tierStatus.activeTier > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/55 bg-[#0D2B22]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#4ADE80]">
-                        <CheckCircle2 className="h-3 w-3 text-[#22C55E]" aria-hidden="true" />
+                        <Icon icon={CheckCircle2} size={12} className="text-[#22C55E]" />
                         {tierStatus.maxPicks === 1
                           ? `Tier 1 (${selectedFreeGames.length}/1 claimed)`
                           : `Tier ${tierStatus.activeTier} (${formatPrice(freeGamesValue)}/${formatPrice(tierStatus.maxRewardValue)})`}
                       </span>
                     ) : tierStatus.hasTestUnlock ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#22D3EE]/55 bg-[#0D2338]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#67E8F9]">
-                        <Sparkles className="h-3 w-3 text-[#22D3EE]" aria-hidden="true" />
+                        <Icon icon={Sparkles} size={12} className="text-[#22D3EE]" />
                         Test: Hollow Knight Free
                       </span>
                     ) : paidSubtotal > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/55 bg-[#2B1D0B]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#FCD34D]">
-                        <Sparkles className="h-3 w-3 text-[#FBBF24]" aria-hidden="true" />
+                        <Icon icon={Sparkles} size={12} className="text-[#FBBF24]" />
                         Add {formatPrice(tierStatus.amountToNextTier)} for Tier 1
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#22D3EE]/45 bg-[#0D2036]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#67E8F9]">
-                        <Sparkles className="h-3 w-3 text-[#22D3EE]" aria-hidden="true" />
+                        <Icon icon={Sparkles} size={12} className="text-[#22D3EE]" />
                         Up to NPR 3,500 Free
                       </span>
                     )}
@@ -389,7 +390,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                           : ''
                       }`}
                     >
-                      <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <Icon icon={Gamepad2} size={14} className="shrink-0" />
                       <span>{selectButtonLabel}</span>
                     </button>
 
@@ -398,11 +399,12 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                       onClick={() => handleOpenLineup('all')}
                       className="group inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/15 bg-[#12162A]/90 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:scale-[1.02] hover:border-[#7C5CFF]/65 hover:bg-[#191E38] active:scale-95 sm:text-xs"
                     >
-                      <List className="h-3.5 w-3.5 shrink-0 text-[#C4B5FD]" aria-hidden="true" />
+                      <Icon icon={List} size={14} className="shrink-0 text-[#C4B5FD]" />
                       <span>Preview Free Game Lineup</span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                        aria-hidden="true"
+                      <Icon
+                        icon={ArrowRight}
+                        size={14}
+                        className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
                       />
                     </button>
                   </div>
@@ -455,7 +457,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                       aria-label="Close Spend and Unlock Tour"
                       className="rounded p-1 text-[#94A3B8] hover:bg-white/10 hover:text-white"
                     >
-                      <X className="h-4 w-4" aria-hidden="true" />
+                      <Icon icon={X} size="dense" />
                     </button>
                   </div>
 
@@ -516,7 +518,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                         <span
                           className={`inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider ${theme.titleTextClass}`}
                         >
-                          <TierIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <Icon icon={TierIcon} size={12} className="shrink-0" />
                           {tier.name} · {tier.badgeText}
                         </span>
 
@@ -525,7 +527,7 @@ export function FreeGamesPromoBanner({ variant = 'home' }) {
                             className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm ${theme.unlockedBadgeClass}`}
                           >
                             Unlocked
-                            <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                            <Icon icon={Check} size={10} strokeWidth={2.5} />
                           </span>
                         )}
                       </div>

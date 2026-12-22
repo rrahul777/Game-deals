@@ -5,7 +5,7 @@
  * @usedBy AppRoutes.
  */
 
-import { LogOut, Package, ShieldCheck, ShoppingBag, User } from 'lucide-react';
+import { LogOut, Package, ShieldCheck, ShoppingCart, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FEATURE_FLAGS } from '../../constants/app-config.constant.js';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
@@ -15,6 +15,7 @@ import { LoginForm } from '../components/account/login-form.view.jsx';
 import { LoginSplitPanel } from '../components/account/login-split-panel.view.jsx';
 import { Badge } from '../components/common/badge.view.jsx';
 import { Button } from '../components/common/button.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 
 /**
  * Renders either the split auth view or the signed-in customer account overview.
@@ -47,7 +48,7 @@ export function AccountPage() {
         <div className="dt-card flex flex-wrap items-center justify-between gap-4 p-6">
           <div className="flex items-center gap-4">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary">
-              <User className="h-7 w-7" aria-hidden="true" />
+              <Icon icon={User} size="tab" />
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -61,7 +62,7 @@ export function AccountPage() {
           </div>
 
           <Button variant="secondary" onClick={handleSignOut}>
-            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={LogOut} size="dense" />
             Sign out
           </Button>
         </div>
@@ -72,7 +73,7 @@ export function AccountPage() {
               to={ROUTE_PATHS.ADMIN}
               className="dt-card dt-card-interactive border-primary/45 bg-primary/10 p-6 sm:col-span-2"
             >
-              <ShieldCheck className="h-6 w-6 text-primary-text" aria-hidden="true" />
+              <Icon icon={ShieldCheck} size={24} className="text-primary-text" />
               <h2 className="mt-4 font-heading text-lg font-bold text-text">Admin Control Panel</h2>
               <p className="mt-1 text-sm text-text-muted">
                 Manage brands, products, stock status, image URLs, free games, and inspect customer
@@ -82,7 +83,7 @@ export function AccountPage() {
           )}
 
           <Link to={ROUTE_PATHS.ACCOUNT_ORDERS} className="dt-card dt-card-interactive p-6">
-            <Package className="h-6 w-6 text-primary" aria-hidden="true" />
+            <Icon icon={Package} size={24} className="text-primary" />
             <h2 className="mt-4 font-heading text-lg font-bold text-text">Your Orders</h2>
             <p className="mt-1 text-sm text-text-muted">
               Inspect past and newly placed mock checkout orders.
@@ -90,7 +91,7 @@ export function AccountPage() {
           </Link>
 
           <Link to={ROUTE_PATHS.PRODUCTS} className="dt-card dt-card-interactive p-6">
-            <ShoppingBag className="h-6 w-6 text-signal-text" aria-hidden="true" />
+            <Icon icon={ShoppingCart} size={24} className="text-signal-text" />
             <h2 className="mt-4 font-heading text-lg font-bold text-text">Continue Shopping</h2>
             <p className="mt-1 text-sm text-text-muted">
               Explore keyboards, mice, monitors, and studio peripherals.

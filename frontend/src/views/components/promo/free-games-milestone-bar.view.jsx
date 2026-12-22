@@ -10,6 +10,7 @@ import { useCartController, useFreeGamesPromotion } from '../../../controllers/c
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the interactive Free Games spend milestone bar with dynamic guidance and notice alerts.
@@ -84,9 +85,9 @@ export function FreeGamesMilestoneBar({ compact = false }) {
           }`}
         >
           {freeGameNotice.type === 'warning' ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <Icon icon={AlertTriangle} size="dense" className="mt-0.5 shrink-0" />
           ) : (
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <Icon icon={Sparkles} size="dense" className="mt-0.5 shrink-0" />
           )}
           <p className="flex-1 leading-relaxed text-text">{freeGameNotice.message}</p>
           <button
@@ -95,7 +96,7 @@ export function FreeGamesMilestoneBar({ compact = false }) {
             aria-label="Dismiss reward update"
             className="rounded-control p-0.5 text-text-muted hover:text-text"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={X} size={14} />
           </button>
         </div>
       )}
@@ -104,7 +105,7 @@ export function FreeGamesMilestoneBar({ compact = false }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary-text">
-            <Gift className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Gift} size="dense" />
           </span>
           <div>
             <p className="font-heading text-xs font-bold uppercase tracking-wider text-text sm:text-sm">
@@ -165,7 +166,7 @@ export function FreeGamesMilestoneBar({ compact = false }) {
                 }`}
               >
                 {milestone.unlocked ? (
-                  <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                  <Icon icon={Check} size={12} strokeWidth={2.5} />
                 ) : (
                   milestone.tier
                 )}
@@ -225,7 +226,7 @@ export function FreeGamesMilestoneBar({ compact = false }) {
           onClick={() => openFreeGameModal(null, 'all')}
           className="shrink-0"
         >
-          <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+          <Icon icon={Gamepad2} size="dense" />
           {remainingPicks > 0
             ? 'Select Free Game'
             : activeTier > 0 || hasTestUnlock

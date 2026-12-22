@@ -12,6 +12,7 @@ import { FreeGiftCartItem } from '../cart/free-gift-cart-item.view.jsx';
 import { WhatsAppCheckoutButton } from '../cart/whatsapp-checkout-button.view.jsx';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { ProductVisual } from '../common/product-visual.view.jsx';
 
 /**
@@ -89,7 +90,7 @@ export function OrderSummary({
         <div className="space-y-2.5 border-t border-border pt-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success-text">
-              <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Gift} size={14} />
               Free Digital Games ({freeGames.length})
             </span>
             {remainingFreePicks > 0 && onSelectFreeGames && (
@@ -132,7 +133,7 @@ export function OrderSummary({
                 onClick={onSelectFreeGames}
                 className="mt-2"
               >
-                <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={Gamepad2} size={14} />
                 Select Free Game
               </Button>
             </div>

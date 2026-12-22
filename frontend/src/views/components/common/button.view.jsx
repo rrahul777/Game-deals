@@ -7,6 +7,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { forwardRef } from 'react';
+import { Icon } from './icon.view.jsx';
 
 const VARIANT_CLASSES = {
   primary:
@@ -73,7 +74,7 @@ export const Button = forwardRef(function Button(
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center transition-opacity duration-150"
         >
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Icon icon={Loader2} size="dense" className="animate-spin" />
         </span>
       )}
     </button>

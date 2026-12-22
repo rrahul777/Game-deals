@@ -24,6 +24,7 @@ import { sendAdminTestEmail } from '../../../services/admin.service.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { AdminNotificationBadge } from './admin-notification-badge.view.jsx';
 
 /**
@@ -213,7 +214,7 @@ export function AdminOverviewTab({
         data-admin-tour="admin-quick-actions"
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {quickActions.map(({ id, title, desc, badgeCount, pulse, Icon, tone }) => (
+        {quickActions.map(({ id, title, desc, badgeCount, pulse, Icon: ActionIcon, tone }) => (
           <button
             key={id}
             type="button"
@@ -224,7 +225,7 @@ export function AdminOverviewTab({
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-primary-text">
-                <Icon className="h-5 w-5" aria-hidden="true" />
+                <Icon icon={ActionIcon} size="default" />
               </span>
               <div className="min-w-0">
                 <p className="truncate font-heading text-sm font-bold text-text">{title}</p>
@@ -240,7 +241,7 @@ export function AdminOverviewTab({
                   ariaLabel={`${title}: ${badgeCount} unread`}
                 />
               )}
-              <ArrowRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+              <Icon icon={ArrowRight} size="dense" className="shrink-0 text-text-muted" />
             </div>
           </button>
         ))}
@@ -259,7 +260,7 @@ export function AdminOverviewTab({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div>
               <h2 className="inline-flex items-center gap-2 font-heading text-base font-bold text-text">
-                <BarChart3 className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                <Icon icon={BarChart3} size="dense" className="text-primary-text" />
                 Products &amp; Stock by Brand (Bar Diagram)
               </h2>
               <p className="text-xs text-text-muted">
@@ -323,7 +324,7 @@ export function AdminOverviewTab({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div>
               <h2 className="inline-flex items-center gap-2 font-heading text-base font-bold text-text">
-                <Trophy className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                <Icon icon={Trophy} size="dense" className="text-accent-text" />
                 Orders &amp; Game Rewards (Bar Diagram)
               </h2>
               <p className="text-xs text-text-muted">
@@ -400,7 +401,7 @@ export function AdminOverviewTab({
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="inline-flex items-center gap-2 font-heading text-base font-bold text-text">
-                  <Mail className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                  <Icon icon={Mail} size="dense" className="text-primary-text" />
                   Owner Order Email Alerts
                 </h2>
                 <Badge tone={emailConfig.configured ? 'success' : 'warning'}>
@@ -454,7 +455,7 @@ export function AdminOverviewTab({
                     testFeedback.ok ? 'text-success-text' : 'text-danger-text'
                   }`}
                 >
-                  {testFeedback.ok && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {testFeedback.ok && <Icon icon={CheckCircle2} size={14} />}
                   {testFeedback.message}
                 </p>
               )}
@@ -475,7 +476,7 @@ export function AdminOverviewTab({
                 className="min-h-[40px] min-w-[220px] flex-1 rounded-control border border-border bg-surface-2 px-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none sm:max-w-xs"
               />
               <Button type="submit" size="sm" isLoading={sendingTest}>
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon icon={Send} size={14} />
                 Send Sample Order Email
               </Button>
             </form>

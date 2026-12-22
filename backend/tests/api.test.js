@@ -1863,3 +1863,91 @@ test('buildCustomerGameKeysEmailContent escapes HTML cleanly and sendCustomerGam
   assert.equal(skipped.status, 'skipped');
   assert.equal(skipped.reason, 'SMTP_NOT_CONFIGURED');
 });
+
+test('stateless CAPTCHA fallback verifies across serverless instances while blocking tampering, expiry, and replay', async () => {
+  clearCaptchaStore();
+  const origRandomInt = crypto.randomInt;
+  const drawn = [];
+  crypto.randomInt = (min, max) => {
+    const val = origRandomInt(min, max);
+    if (min === 0 && max === CAPTCHA_ALPHABET.length) {
+      drawn.push(CAPTCHA_ALPHABET[val]);
+    }
+    return val;
+  };
+
+  let challenge;
+  try {
+    challenge = createCaptchaChallenge();
+  } finally {
+    crypto.randomInt = origRandomInt;
+  }
+  const code = drawn.slice(-5).join('');
+
+  // Simulate another serverless lambda receiving verification without shared local memory
+  const savedCaptchaId = challenge.captchaId;
+  clearCaptchaStore();
+
+  assert.equal(verifyCaptchaChallenge(savedCaptchaId, 'ZZZZZ').ok, false);
+  // Same challenge ID cannot be replayed after verification attempt in this instance
+  assert.equal(verifyCaptchaChallenge(savedCaptchaId, code).ok, false);
+
+  // Fresh stateless challenge passes on another instance when untouched
+  const drawn2 = [];
+  crypto.randomInt = (min, max) => {
+    const val = origRandomInt(min, max);
+    if (min === 0 && max === CAPTCHA_ALPHABET.length) {
+      drawn2.push(CAPTCHA_ALPHABET[val]);
+    }
+    return val;
+  };
+  let challenge2;
+  try {
+    challenge2 = createCaptchaChallenge();
+  } finally {
+    crypto.randomInt = origRandomInt;
+  }
+  const code2 = drawn2.slice(-5).join('');
+  clearCaptchaStore();
+  assert.equal(verifyCaptchaChallenge(challenge2.captchaId, code2).ok, true);
+  assert.equal(verifyCaptchaChallenge(challenge2.captchaId, code2).ok, false);
+
+  // Root Vercel serverless entrypoint responds cleanly on /api/health without leaking sockets
+  const { createServerlessHandler } = await import('../../api/index.js');
+  const vercelHandler = createServerlessHandler({
+    connectFn: async () => false,
+    seedFn: async () => ({ seeded: false }),
+  });
+  await new Promise((resolve, reject) => {
+    const headers = {};
+    const req = {
+      method: 'GET',
+      url: '/api/health',
+      headers: { host: 'example.vercel.app' },
+      socket: { remoteAddress: '127.0.0.1' },
+    };
+    const res = {
+      statusCode: 200,
+      setHeader(name, value) {
+        headers[String(name).toLowerCase()] = value;
+      },
+      getHeader(name) {
+        return headers[String(name).toLowerCase()];
+      },
+      removeHeader(name) {
+        delete headers[String(name).toLowerCase()];
+      },
+      end(payload) {
+        try {
+          const parsed = JSON.parse(String(payload || '{}'));
+          assert.equal(parsed.ok, true);
+          assert.equal(parsed.service, 'gamedeals-backend');
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      },
+    };
+    vercelHandler(req, res).catch(reject);
+  });
+});

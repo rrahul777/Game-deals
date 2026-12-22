@@ -8,6 +8,7 @@
 import { ChevronLeft, ChevronRight, Rotate3d, ZoomIn } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getProductGalleryImages } from '../../../models/product.model.js';
+import { Icon } from '../common/icon.view.jsx';
 import { Modal } from '../common/modal.view.jsx';
 import { ProductVisual } from '../common/product-visual.view.jsx';
 
@@ -146,7 +147,7 @@ export function ImageZoomGallery({ product, selectedVariant = null }) {
 
           {/* Photo Counter */}
           <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-pill border border-border bg-bg/85 px-2.5 py-1 font-mono text-xs text-text backdrop-blur-sm">
-            {total > 1 && <Rotate3d className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />}
+            {total > 1 && <Icon icon={Rotate3d} size={14} className="text-signal-text" />}
             {safeIndex + 1} / {total} {total > 1 ? 'angles' : 'photo'}
           </span>
 
@@ -157,7 +158,7 @@ export function ImageZoomGallery({ product, selectedVariant = null }) {
             aria-label="Zoom product visual"
             className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-pill border border-border bg-bg/85 px-3 py-1 text-xs font-medium text-text backdrop-blur-sm hover:border-primary/60"
           >
-            <ZoomIn className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
+            <Icon icon={ZoomIn} size={14} className="text-signal-text" />
             <span className="hidden lg:inline">Hover or click to zoom</span>
             <span className="lg:hidden">Tap to zoom</span>
           </button>
@@ -171,7 +172,7 @@ export function ImageZoomGallery({ product, selectedVariant = null }) {
                 aria-label="Previous photo"
                 className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-bg/80 text-text backdrop-blur-sm transition-transform hover:scale-105 hover:border-primary active:scale-95"
               >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                <Icon icon={ChevronLeft} size="default" />
               </button>
               <button
                 type="button"
@@ -179,7 +180,7 @@ export function ImageZoomGallery({ product, selectedVariant = null }) {
                 aria-label="Next photo"
                 className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-bg/80 text-text backdrop-blur-sm transition-transform hover:scale-105 hover:border-primary active:scale-95"
               >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                <Icon icon={ChevronRight} size="default" />
               </button>
             </>
           )}

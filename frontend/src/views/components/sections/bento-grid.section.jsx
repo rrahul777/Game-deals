@@ -18,6 +18,7 @@ import {
 import { Link } from 'react-router-dom';
 import { STORE_INFO } from '../../../constants/app-config.constant.js';
 import { ROUTE_PATHS, buildCategoryRoute } from '../../../constants/route-paths.constant.js';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders the asymmetric 7-tile Bento feature grid on the Home page.
@@ -46,11 +47,12 @@ export function BentoGridSection() {
             >
               <div className="relative z-10 flex items-center justify-between">
                 <span className="flex h-10 w-10 items-center justify-center rounded-control bg-primary/15 text-primary-text">
-                  <Layers className="h-5 w-5" aria-hidden="true" />
+                  <Icon icon={Layers} size="default" />
                 </span>
-                <ArrowUpRight
-                  className="h-5 w-5 text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal-text"
-                  aria-hidden="true"
+                <Icon
+                  icon={ArrowUpRight}
+                  size="default"
+                  className="text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal-text"
                 />
               </div>
               <div className="relative z-10 mt-6 space-y-1">
@@ -72,11 +74,12 @@ export function BentoGridSection() {
             >
               <div className="relative z-10 flex items-center justify-between">
                 <span className="flex h-10 w-10 items-center justify-center rounded-control bg-signal/15 text-signal-text">
-                  <GitCompareArrows className="h-5 w-5" aria-hidden="true" />
+                  <Icon icon={GitCompareArrows} size="default" />
                 </span>
-                <ArrowUpRight
-                  className="h-5 w-5 text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal-text"
-                  aria-hidden="true"
+                <Icon
+                  icon={ArrowUpRight}
+                  size="default"
+                  className="text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal-text"
                 />
               </div>
               <div className="relative z-10 mt-6 space-y-1">
@@ -98,7 +101,7 @@ export function BentoGridSection() {
               data-spotlight
               className="dt-card dt-card-interactive dt-spotlight-surface group flex h-full flex-col justify-between p-5"
             >
-              <Cpu className="relative z-10 h-5 w-5 text-primary-text" aria-hidden="true" />
+              <Icon icon={Cpu} size="default" className="relative z-10 text-primary-text" />
               <div className="relative z-10 mt-5 space-y-1">
                 <h4 className="font-heading font-semibold text-text">Switches & Keyboards</h4>
                 <p className="text-xs text-text-muted">
@@ -115,7 +118,7 @@ export function BentoGridSection() {
               data-spotlight
               className="dt-card dt-card-interactive dt-spotlight-surface group flex h-full flex-col justify-between p-5"
             >
-              <Headphones className="relative z-10 h-5 w-5 text-signal-text" aria-hidden="true" />
+              <Icon icon={Headphones} size="default" className="relative z-10 text-signal-text" />
               <div className="relative z-10 mt-5 space-y-1">
                 <h4 className="font-heading font-semibold text-text">Headphones & Audio</h4>
                 <p className="text-xs text-text-muted">
@@ -132,7 +135,7 @@ export function BentoGridSection() {
               data-spotlight
               className="dt-card dt-card-interactive dt-spotlight-surface group flex h-full flex-col justify-between p-5"
             >
-              <Mouse className="relative z-10 h-5 w-5 text-success-text" aria-hidden="true" />
+              <Icon icon={Mouse} size="default" className="relative z-10 text-success-text" />
               <div className="relative z-10 mt-5 space-y-1">
                 <h4 className="font-heading font-semibold text-text">Mouse Grip & Sensors</h4>
                 <p className="text-xs text-text-muted">
@@ -151,12 +154,13 @@ export function BentoGridSection() {
             >
               <div className="relative z-10 flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 rounded-pill bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-text">
-                  <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Activity} size="dense" />
                   Free Browser Tool
                 </span>
-                <ArrowUpRight
-                  className="h-5 w-5 text-primary-text transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  aria-hidden="true"
+                <Icon
+                  icon={ArrowUpRight}
+                  size="default"
+                  className="text-primary-text transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 />
               </div>
               <div className="relative z-10 mt-5 space-y-1">
@@ -181,10 +185,11 @@ export function BentoGridSection() {
               className="dt-card dt-card-interactive dt-spotlight-surface group flex h-full flex-col justify-between p-6"
             >
               <div className="relative z-10 flex items-center justify-between">
-                <Instagram className="h-5 w-5 text-signal-text" aria-hidden="true" />
-                <ArrowUpRight
-                  className="h-5 w-5 text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal-text"
-                  aria-hidden="true"
+                <Icon icon={Instagram} size="default" className="text-signal-text" />
+                <Icon
+                  icon={ArrowUpRight}
+                  size="default"
+                  className="text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal-text"
                 />
               </div>
               <div className="relative z-10 mt-5 space-y-1">

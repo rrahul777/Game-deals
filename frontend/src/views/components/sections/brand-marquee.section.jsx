@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom';
 import { ROUTE_PATHS, buildBrandRoute } from '../../../constants/route-paths.constant.js';
 import { resolveMediaUrl } from '../../../services/api.service.js';
 import { getBrandsSync, subscribeCatalogUpdates } from '../../../services/product.service.js';
+import { Icon } from '../common/icon.view.jsx';
 import { Reveal } from '../common/reveal.view.jsx';
 import { ProductCard } from '../product/product-card.view.jsx';
 
@@ -336,7 +337,7 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                 className="dt-link-pill text-primary-text"
               >
                 Shop all {spotlightBrand.name}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={ArrowRight} size="dense" />
               </Link>
             </div>
           </Reveal>
@@ -374,7 +375,7 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
 
                 <div className="relative z-20 max-w-[235px] space-y-3">
                   <span className="inline-flex items-center gap-1.5 rounded-pill border border-[#5B45FF]/45 bg-[#191A44]/90 px-3 py-1 text-[11px] font-semibold text-[#22D3EE] shadow-sm">
-                    <Zap className="h-3 w-3 fill-warning text-warning" aria-hidden="true" />
+                    <Icon icon={Zap} size={12} className="fill-warning text-warning" />
                     Bang for the buck deals
                   </span>
                   <h3 className="font-heading text-[28px] font-extrabold leading-[1.06] tracking-tight text-white">
@@ -395,9 +396,10 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                       className="dt-btn-sweep group inline-flex min-h-[42px] items-center gap-2 rounded-pill bg-white px-5 text-xs font-bold text-[#0B0D12] shadow-[0_8px_20px_rgba(11,13,18,0.35)] transition-all duration-200 hover:scale-[1.03] hover:bg-white/95 active:scale-95"
                     >
                       Shop Deals
-                      <ArrowRight
-                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                        aria-hidden="true"
+                      <Icon
+                        icon={ArrowRight}
+                        size={14}
+                        className="transition-transform duration-200 group-hover:translate-x-1"
                       />
                     </Link>
                   </div>
@@ -459,7 +461,7 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                   aria-label={`Scroll ${spotlightBrand.name} deals left`}
                   className="hidden md:flex absolute -left-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-primary/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-95 dark:bg-surface-2 dark:text-white"
                 >
-                  <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                  <Icon icon={ChevronLeft} size="default" />
                 </button>
 
                 <div
@@ -483,7 +485,7 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                   aria-label={`Scroll ${spotlightBrand.name} deals right`}
                   className="hidden md:flex absolute -right-1 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-primary/70 bg-surface text-text shadow-[0_8px_20px_rgba(0,0,0,0.28)] transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-95 dark:bg-surface-2 dark:text-white"
                 >
-                  <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                  <Icon icon={ChevronRight} size="default" />
                 </button>
               </div>
             </div>
@@ -551,9 +553,10 @@ export function BrandMarqueeSection({ products = [], spotlightBrandSlug = 'ajazz
                 className="group inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:text-sm"
               >
                 <span>Explore all brands</span>
-                <ArrowUpRight
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  aria-hidden="true"
+                <Icon
+                  icon={ArrowUpRight}
+                  size="dense"
+                  className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 />
               </Link>
             </div>

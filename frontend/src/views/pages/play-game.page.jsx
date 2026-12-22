@@ -5,7 +5,15 @@
  * @usedBy AppRoutes (`/play`).
  */
 
-import { CheckCircle2, Gamepad2, KeyRound, Lock, ShoppingBag, Sparkles, Unlock } from 'lucide-react';
+import {
+  CheckCircle2,
+  Gamepad2,
+  KeyRound,
+  Lock,
+  ShoppingCart,
+  Sparkles,
+  Unlock,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../constants/route-paths.constant.js';
@@ -19,6 +27,7 @@ import {
 } from '../../services/game-key.service.js';
 import { Badge } from '../components/common/badge.view.jsx';
 import { Button } from '../components/common/button.view.jsx';
+import { Icon } from '../components/common/icon.view.jsx';
 import { ArcadeGameCanvas } from '../components/play/arcade-canvas.view.jsx';
 import { GameCoverArt } from '../components/promo/game-cover-art.view.jsx';
 
@@ -98,12 +107,12 @@ export function PlayGamePage() {
       <div className="mb-8 space-y-2 border-b border-border pb-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="signal">
-            <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={Gamepad2} size={14} />
             GAME DEALS Play Portal
           </Badge>
           {unlockedGames.length > 0 && (
             <Badge tone="success">
-              <Unlock className="h-3 w-3" aria-hidden="true" />
+              <Icon icon={Unlock} size={12} />
               {unlockedGames.length} Unlocked Game{unlockedGames.length > 1 ? 's' : ''}
             </Badge>
           )}
@@ -134,7 +143,7 @@ export function PlayGamePage() {
               htmlFor="game-key-input"
               className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted"
             >
-              <KeyRound className="h-3.5 w-3.5 text-signal-text" aria-hidden="true" />
+              <Icon icon={KeyRound} size={14} className="text-signal-text" />
               Game Activation Key (Sent by Owner)
             </label>
             <input
@@ -149,7 +158,7 @@ export function PlayGamePage() {
           </div>
 
           <Button type="submit" size="lg" isLoading={isVerifying}>
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <Icon icon={Sparkles} size="dense" />
             Unlock &amp; Play Game
           </Button>
         </form>
@@ -166,9 +175,9 @@ export function PlayGamePage() {
             }`}
           >
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon icon={CheckCircle2} size="dense" className="shrink-0" />
             ) : (
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon icon={Lock} size="dense" className="shrink-0" />
             )}
             <span>{statusMessage.text}</span>
           </div>
@@ -233,7 +242,7 @@ export function PlayGamePage() {
         <div className="dt-card grid gap-6 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-3 lg:col-span-7">
             <Badge tone="neutral">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Lock} size={14} />
               No Game Unlocked Yet
             </Badge>
             <h2 className="font-heading text-2xl font-bold text-text">
@@ -256,7 +265,7 @@ export function PlayGamePage() {
             <div className="pt-2">
               <Link to={ROUTE_PATHS.PRODUCTS}>
                 <Button>
-                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                  <Icon icon={ShoppingCart} size="dense" />
                   Shop Gear to Unlock Free Games
                 </Button>
               </Link>

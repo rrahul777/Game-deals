@@ -15,6 +15,7 @@ import {
 import { useMagnetic } from '../../../controllers/use-magnetic.controller.js';
 import { AccordionPanel } from '../common/accordion-panel.view.jsx';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders shipping address, 77-district selector, coupon toggle, COD notice, and review submit button.
@@ -184,15 +185,16 @@ export function AddressStep({
           className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-text"
         >
           <span className="inline-flex items-center gap-2">
-            <Tag className="h-4 w-4 text-accent-text" aria-hidden="true" />
+            <Icon icon={Tag} size="dense" className="text-accent-text" />
             Have a promo coupon? (Try HEX10 or GG500)
           </span>
-          <ChevronDown
-            className={`h-4 w-4 text-text-muted transition-transform duration-[var(--dur-medium)] ${
+          <Icon
+            icon={ChevronDown}
+            size="dense"
+            className={`text-text-muted transition-transform duration-[var(--dur-medium)] ${
               couponOpen ? 'rotate-180' : ''
             }`}
             style={{ transitionTimingFunction: 'var(--ease-in-out)' }}
-            aria-hidden="true"
           />
         </button>
 
@@ -230,7 +232,7 @@ export function AddressStep({
       <div className="space-y-3 rounded-control border border-primary/40 bg-primary/5 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-text">
-            <CreditCard className="h-4 w-4 text-primary-text" aria-hidden="true" />
+            <Icon icon={CreditCard} size="dense" className="text-primary-text" />
             Payment Method
           </p>
           <span className="rounded-pill border border-success/40 bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success-text">
@@ -298,7 +300,7 @@ export function AddressStep({
           rel="noreferrer"
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control border border-border bg-surface-2 px-4 text-xs font-semibold text-text hover:border-primary/50"
         >
-          <Instagram className="h-4 w-4 text-signal-text" aria-hidden="true" />
+          <Icon icon={Instagram} size="dense" className="text-signal-text" />
           Enquire on Instagram
         </a>
       </div>

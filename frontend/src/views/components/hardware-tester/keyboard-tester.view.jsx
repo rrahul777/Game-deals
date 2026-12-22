@@ -17,6 +17,7 @@ import {
   useKeyboardTesterController,
 } from '../../../controllers/hardware-tester.controller.js';
 import { Button } from '../common/button.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 
 /**
  * Renders a single 3D beveled keycap with pressed, tested, and idle tactile styling.
@@ -113,18 +114,18 @@ export function KeyboardTester({ isActive }) {
 
           {isFocused ? (
             <Button variant="danger" size="sm" onClick={stopTesting}>
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Pause} size={14} />
               Stop testing
             </Button>
           ) : (
             <Button variant="primary" size="sm" onClick={focusStage}>
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon icon={Play} size={14} />
               {hasBlurred ? 'Resume testing' : 'Start testing'}
             </Button>
           )}
 
           <Button variant="secondary" size="sm" onClick={resetKeyboardTest}>
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon icon={RotateCcw} size={14} />
             Reset
           </Button>
         </div>
@@ -168,7 +169,7 @@ export function KeyboardTester({ isActive }) {
 
       {/* Mobile Physical Keyboard Notice */}
       <div className="flex items-start gap-2.5 rounded-control border border-border bg-surface-2/60 px-3.5 py-2.5 text-xs text-text-muted md:hidden">
-        <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
+        <Icon icon={Smartphone} size="dense" className="mt-0.5 shrink-0 text-signal" />
         <p>
           A physical USB or Bluetooth keyboard is required to record keystrokes. Swipe horizontally
           to inspect the full 104-key ANSI matrix.
@@ -338,7 +339,7 @@ export function KeyboardTester({ isActive }) {
           {/* Inactive Click Prompt Pill when un-focused */}
           {!isFocused && (
             <div className="mt-3 flex items-center justify-center gap-2 rounded-control border border-white/10 bg-black/50 py-1.5 text-xs font-medium text-cyan-200">
-              <Keyboard className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+              <Icon icon={Keyboard} size={14} className="text-signal" />
               <span>
                 {hasBlurred
                   ? 'Click anywhere inside this keyboard to resume live key capture'

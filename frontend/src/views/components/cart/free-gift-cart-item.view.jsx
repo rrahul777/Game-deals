@@ -8,6 +8,7 @@
 import { Gift, RefreshCw, Trash2 } from 'lucide-react';
 import { formatPrice } from '../../../utils/format-price.util.js';
 import { Badge } from '../common/badge.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { GameCoverArt } from '../promo/game-cover-art.view.jsx';
 
 /**
@@ -40,7 +41,7 @@ export function FreeGiftCartItem({ game, onChange, onRemove, compact = false, re
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone="success" className="text-[10px] font-bold uppercase tracking-wider">
-                <Gift className="h-3 w-3" aria-hidden="true" />
+                <Icon icon={Gift} size="dense" />
                 FREE GIFT
               </Badge>
               <span className="font-mono text-[10px] text-text-muted">Tier {game.tier}</span>
@@ -68,7 +69,7 @@ export function FreeGiftCartItem({ game, onChange, onRemove, compact = false, re
                 aria-label={`Change free game ${game.title}`}
                 className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-signal-text transition-colors hover:border-signal/60 hover:bg-signal/10"
               >
-                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <Icon icon={RefreshCw} size="dense" />
                 Change
               </button>
             )}
@@ -79,7 +80,7 @@ export function FreeGiftCartItem({ game, onChange, onRemove, compact = false, re
                 aria-label={`Remove free game ${game.title}`}
                 className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-text-muted transition-colors hover:border-danger/50 hover:bg-danger/10 hover:text-danger-text"
               >
-                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                <Icon icon={Trash2} size="dense" />
                 Remove
               </button>
             )}

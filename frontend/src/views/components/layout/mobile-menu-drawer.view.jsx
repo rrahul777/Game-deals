@@ -14,6 +14,7 @@ import { useAuthController } from '../../../controllers/auth.controller.js';
 import { useDialogA11y } from '../../../controllers/use-dialog-a11y.controller.js';
 import { getCategoriesSync } from '../../../services/product.service.js';
 import { GameDealsLogo } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { RgbLightLine } from '../common/rgb-light-line.view.jsx';
 
 /**
@@ -84,6 +85,7 @@ export function MobileMenuDrawer({ isOpen, onClose }) {
       onClick={onClose}
     >
       <aside
+        id="mobile-menu-drawer"
         ref={panelRef}
         tabIndex={-1}
         className={`flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-surface p-5 shadow-2xl ${
@@ -106,7 +108,7 @@ export function MobileMenuDrawer({ isOpen, onClose }) {
             aria-label="Close navigation menu"
             className="flex h-10 w-10 items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <Icon icon={X} size="default" />
           </button>
         </div>
 

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { buildProductRoute } from '../../../constants/route-paths.constant.js';
 import { formatPrice } from '../../../utils/format-price.util.js';
+import { Icon } from '../common/icon.view.jsx';
 import { ProductVisual } from '../common/product-visual.view.jsx';
 
 const REMOVE_COLLAPSE_MS = 240;
@@ -122,7 +123,7 @@ export function CartItem({
                 aria-label={`Remove ${item.name}`}
                 className="rounded-control p-1.5 text-text-muted transition-colors hover:bg-danger/10 hover:text-danger-text"
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <Icon icon={Trash2} size="dense" />
               </button>
             </div>
 
@@ -134,7 +135,7 @@ export function CartItem({
                   aria-label={`Decrease quantity for ${item.name}`}
                   className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-text"
                 >
-                  <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Minus} size="dense" />
                 </button>
                 <span className="min-w-[28px] text-center font-mono text-xs font-semibold text-text">
                   <span key={item.quantity} className="dt-number-roll">
@@ -148,7 +149,7 @@ export function CartItem({
                   aria-label={`Increase quantity for ${item.name}`}
                   className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-text disabled:opacity-40"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon icon={Plus} size="dense" />
                 </button>
               </div>
 

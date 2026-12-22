@@ -5,6 +5,7 @@
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
@@ -13,7 +14,14 @@ import { slugify } from '../utils/slugify.util.js';
 import { MAX_PRODUCT_IMAGES } from '../utils/url.util.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const uploadsDir = path.resolve(__dirname, '..', '..', 'uploads');
+export const isServerlessRuntime = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NOW_REGION
+);
+const serverlessImagesBase = path.join(os.tmpdir(), 'gamedeals-images');
+
+export const uploadsDir = isServerlessRuntime
+  ? path.join(os.tmpdir(), 'gamedeals-uploads')
+  : path.resolve(__dirname, '..', '..', 'uploads');
 export const frontendPublicImagesDir = path.resolve(
   __dirname,
   '..',
@@ -23,12 +31,28 @@ export const frontendPublicImagesDir = path.resolve(
   'public',
   'images'
 );
-export const frontendProductsImagesDir = path.join(frontendPublicImagesDir, 'products');
-export const frontendGamesImagesDir = path.join(frontendPublicImagesDir, 'games');
+export const frontendProductsImagesDir = isServerlessRuntime
+  ? path.join(serverlessImagesBase, 'products')
+  : path.join(frontendPublicImagesDir, 'products');
+export const frontendGamesImagesDir = isServerlessRuntime
+  ? path.join(serverlessImagesBase, 'games')
+  : path.join(frontendPublicImagesDir, 'games');
 
-fs.mkdirSync(uploadsDir, { recursive: true });
-fs.mkdirSync(frontendProductsImagesDir, { recursive: true });
-fs.mkdirSync(frontendGamesImagesDir, { recursive: true });
+function safeMkdirSync(dirPath) {
+  try {
+    fs.mkdirSync(dirPath, { recursive: true });
+  } catch (err) {
+    if (err?.code !== 'EROFS' && err?.code !== 'EACCES') {
+      throw err;
+    }
+  }
+}
+
+safeMkdirSync(uploadsDir);
+if (!isServerlessRuntime) {
+  safeMkdirSync(frontendProductsImagesDir);
+  safeMkdirSync(frontendGamesImagesDir);
+}
 
 const ALLOWED_MIME_EXTENSIONS = Object.freeze({
   'image/jpeg': '.jpg',
@@ -52,7 +76,7 @@ export function ensureBrandFolder(rawBrandSlug) {
     throw new Error('A valid brand slug is required to create a brand image folder.');
   }
   const targetDir = path.join(frontendProductsImagesDir, brandSlug);
-  fs.mkdirSync(targetDir, { recursive: true });
+  safeMkdirSync(targetDir);
   return targetDir;
 }
 
@@ -69,7 +93,7 @@ export function ensureProductFolder(rawBrandSlug, rawItemSlug) {
     throw new Error('A valid product item name or slug is required to create an item folder.');
   }
   const targetDir = path.join(brandDir, itemSlug);
-  fs.mkdirSync(targetDir, { recursive: true });
+  safeMkdirSync(targetDir);
   return targetDir;
 }
 
@@ -78,13 +102,30 @@ function resolveUploadTarget(req) {
   const brandSlug = slugify(req.query?.brandSlug || '');
   const itemSlug = slugify(req.query?.itemSlug || '');
 
+  if (type === 'product' && (!brandSlug || !itemSlug)) {
+    return {
+      ok: false,
+      error: 'Please select a Brand (Step 1) and enter an Item Name (Step 2) before uploading.',
+    };
+  }
+
+  if (type === 'brand' && !brandSlug) {
+    return {
+      ok: false,
+      error: 'Please enter a valid Brand name before uploading a brand logo.',
+    };
+  }
+
+  if (isServerlessRuntime) {
+    safeMkdirSync(uploadsDir);
+    return {
+      ok: true,
+      dir: uploadsDir,
+      urlBase: '/uploads',
+    };
+  }
+
   if (type === 'product') {
-    if (!brandSlug || !itemSlug) {
-      return {
-        ok: false,
-        error: 'Please select a Brand (Step 1) and enter an Item Name (Step 2) before uploading.',
-      };
-    }
     return {
       ok: true,
       dir: ensureProductFolder(brandSlug, itemSlug),
@@ -93,12 +134,6 @@ function resolveUploadTarget(req) {
   }
 
   if (type === 'brand') {
-    if (!brandSlug) {
-      return {
-        ok: false,
-        error: 'Please enter a valid Brand name before uploading a brand logo.',
-      };
-    }
     return {
       ok: true,
       dir: ensureBrandFolder(brandSlug),
@@ -107,7 +142,7 @@ function resolveUploadTarget(req) {
   }
 
   if (type === 'game') {
-    fs.mkdirSync(frontendGamesImagesDir, { recursive: true });
+    safeMkdirSync(frontendGamesImagesDir);
     return {
       ok: true,
       dir: frontendGamesImagesDir,
@@ -115,7 +150,7 @@ function resolveUploadTarget(req) {
     };
   }
 
-  fs.mkdirSync(uploadsDir, { recursive: true });
+  safeMkdirSync(uploadsDir);
   return {
     ok: true,
     dir: uploadsDir,
@@ -126,7 +161,7 @@ function resolveUploadTarget(req) {
 const storage = multer.diskStorage({
   destination(req, _file, cb) {
     const dir = req._uploadFolderDir || uploadsDir;
-    fs.mkdirSync(dir, { recursive: true });
+    safeMkdirSync(dir);
     cb(null, dir);
   },
   filename(req, file, cb) {

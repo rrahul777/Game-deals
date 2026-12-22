@@ -5,7 +5,7 @@
  * @usedBy MainLayout.
  */
 
-import { ChevronDown, Instagram, Menu, Search, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Instagram, Search, ShoppingCart } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { FEATURE_FLAGS, STORE_INFO } from '../../../constants/app-config.constant.js';
@@ -15,6 +15,7 @@ import { useCartBadgePing, useCartController } from '../../../controllers/cart.c
 import { useHeaderScrollController } from '../../../controllers/header-scroll.controller.js';
 import { useSearchController } from '../../../controllers/search.controller.js';
 import { GameDealsLogo } from '../common/gamedeals-logo.view.jsx';
+import { Icon } from '../common/icon.view.jsx';
 import { CategoriesDropdown } from './categories-dropdown.view.jsx';
 import { MobileMenuDrawer } from './mobile-menu-drawer.view.jsx';
 import { TestGearDropdown } from './test-gear-dropdown.view.jsx';
@@ -94,15 +95,25 @@ export function SiteHeader() {
             className="dt-navbar-pill dt-navbar-expand-ltr pointer-events-none absolute inset-0 z-0 w-full rounded-full border border-border bg-surface/[0.97]"
           />
 
-          {/* Step 1: Mobile left menu toggle + Desktop left-anchored Brand Logo */}
+          {/* Step 1: Mobile left menu toggle (Hamburger to X) + Desktop left-anchored Brand Logo */}
           <div className="relative z-10 flex min-w-0 items-center">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="dt-logo-pop-left flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text transition-all duration-200 hover:bg-surface-2 active:scale-95 md:hidden"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-menu-drawer"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="dt-logo-pop-left flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text transition-colors duration-[var(--dur-base)] ease-[var(--ease-out)] hover:bg-surface-2 active:scale-95 md:hidden"
             >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <span
+                className="dt-hamburger"
+                data-open={mobileMenuOpen ? 'true' : 'false'}
+                aria-hidden="true"
+              >
+                <span className="dt-hamburger-line dt-hamburger-line-1" />
+                <span className="dt-hamburger-line dt-hamburger-line-2" />
+                <span className="dt-hamburger-line dt-hamburger-line-3" />
+              </span>
             </button>
             <Link
               to={ROUTE_PATHS.HOME}
@@ -162,11 +173,12 @@ export function SiteHeader() {
                 }`}
               >
                 Categories
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                <Icon
+                  icon={ChevronDown}
+                  size="dense"
+                  className={`transition-transform duration-[var(--dur-base)] ${
                     openMenu === 'categories' ? 'rotate-180' : ''
                   }`}
-                  aria-hidden="true"
                 />
               </button>
               {openMenu === 'categories' && (
@@ -191,11 +203,12 @@ export function SiteHeader() {
                 }`}
               >
                 Test Gear
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                <Icon
+                  icon={ChevronDown}
+                  size="dense"
+                  className={`transition-transform duration-[var(--dur-base)] ${
                     openMenu === 'tester' ? 'rotate-180' : ''
                   }`}
-                  aria-hidden="true"
                 />
               </button>
               {openMenu === 'tester' && <TestGearDropdown onClose={() => setOpenMenu(null)} />}
@@ -241,7 +254,7 @@ export function SiteHeader() {
               style={{ '--nav-delay': '640ms' }}
               className="dt-nav-step hidden h-10 w-10 items-center justify-center rounded-full text-text-muted transition-all duration-200 hover:scale-105 hover:bg-text/[0.11] dark:hover:bg-white/[0.14] hover:text-text hover:shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 md:flex"
             >
-              <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Icon icon={Search} size="default" />
             </button>
 
             <a
@@ -252,7 +265,7 @@ export function SiteHeader() {
               style={{ '--nav-delay': '700ms' }}
               className="dt-nav-step hidden h-10 w-10 items-center justify-center rounded-full text-text-muted transition-all duration-200 hover:scale-105 hover:bg-text/[0.11] dark:hover:bg-white/[0.14] hover:text-text hover:shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 md:inline-flex"
             >
-              <Instagram className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Icon icon={Instagram} size="default" />
             </a>
 
             <ThemeToggle className="dt-nav-step" style={{ '--nav-delay': '760ms' }} />
@@ -265,7 +278,7 @@ export function SiteHeader() {
               style={{ '--nav-delay': '820ms' }}
               className="dt-nav-step relative hidden h-10 w-10 items-center justify-center rounded-full text-text transition-all duration-200 hover:scale-105 hover:bg-text/[0.11] dark:hover:bg-white/[0.14] hover:shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 md:flex"
             >
-              <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Icon icon={ShoppingCart} size="default" />
               {cartCount > 0 && (
                 <span
                   onAnimationEnd={stopCartBadgePing}
