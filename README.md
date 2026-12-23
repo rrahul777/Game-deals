@@ -222,3 +222,7 @@ If you prefer deploying `backend/` and `frontend/` as separate projects:
 
 1. **Backend (`backend/` on Vercel with `Root Directory: backend`):** Uses [`backend/vercel.json`](backend/vercel.json) and [`backend/api/index.js`](backend/api/index.js) with bundled seed/email fallback assets (`npm install`, serverless Express router). Or deploy on Render/Railway (`Root Directory: backend`, `Start Command: npm start`) for persistent `/uploads` disk storage. Set the environment variables from `backend/.env.example` and `CLIENT_ORIGIN=https://<your-frontend-vercel-domain>`.
 2. **Frontend (`frontend/` on Vercel with `Root Directory: frontend`):** Uses [`frontend/vercel.json`](frontend/vercel.json) with `VITE_API_URL=https://<your-backend-host>`.
+
+
+<img width="1887" height="1021" alt="image" src="https://github.com/user-attachments/assets/17f9f640-e35d-4aba-aee5-fc9be84b34ea" />
+
