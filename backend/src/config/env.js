@@ -39,7 +39,7 @@ if (
 export function parseClientOrigins(rawOrigins) {
   return String(rawOrigins || 'http://localhost:5173,http://localhost:4173')
     .split(',')
-    .map((origin) => origin.trim().replace(/^CLIENT_ORIGIN=/i, ''))
+    .map((origin) => origin.trim().replace(/^CLIENT_ORIGIN=/i, '').replace(/\/+$/, ''))
     .filter(Boolean);
 }
 

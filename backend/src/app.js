@@ -118,6 +118,15 @@ export function createApp(rateLimitOverrides = {}) {
 
   app.use('/api', limiters.apiLimiter);
 
+  app.get('/', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'gamedeals-backend',
+      health: '/api/health',
+      dbConnected: isDatabaseConnected(),
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,

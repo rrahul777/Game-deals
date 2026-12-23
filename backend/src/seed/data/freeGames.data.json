@@ -1,0 +1,284 @@
+{
+  "tiers": [
+    {
+      "tier": 1,
+      "id": "tier-1",
+      "name": "Tier 1",
+      "label": "Up to NPR 600",
+      "minSpend": 2500,
+      "maxPicks": 1,
+      "maxRewardValue": 600,
+      "badgeText": "NPR 2,500+",
+      "rewardSummary": "1 Free Game Up to NPR 600",
+      "description": "Spend NPR 2,500+ on gaming gear to get 1 Free Digital Game priced up to NPR 600."
+    },
+    {
+      "tier": 2,
+      "id": "tier-2",
+      "name": "Tier 2",
+      "label": "Up to NPR 2,000",
+      "minSpend": 5000,
+      "maxPicks": null,
+      "maxRewardValue": 2000,
+      "badgeText": "NPR 5,000+",
+      "rewardSummary": "Choose Free Games Up to NPR 2,000",
+      "description": "Spend NPR 5,000+ to choose 1 or multiple free digital games worth up to NPR 2,000 total."
+    },
+    {
+      "tier": 3,
+      "id": "tier-3",
+      "name": "Tier 3",
+      "label": "Up to NPR 3,500",
+      "minSpend": 10000,
+      "maxPicks": null,
+      "maxRewardValue": 3500,
+      "badgeText": "NPR 10,000+",
+      "rewardSummary": "Choose Free Games Up to NPR 3,500",
+      "description": "Spend NPR 10,000+ to choose free digital games from any tier worth up to NPR 3,500 total."
+    }
+  ],
+  "games": [
+    {
+      "id": "game-hollow-knight",
+      "title": "Hollow Knight",
+      "platform": "Steam PC Key",
+      "genre": "Metroidvania",
+      "tier": 1,
+      "regularPrice": 550,
+      "coverImage": "/images/games/hollow-knight.svg",
+      "accentColor": "#22D3EE",
+      "description": "Forge your own path through the ruined underground kingdom of Hallownest."
+    },
+    {
+      "id": "game-hades",
+      "title": "Hades",
+      "platform": "Steam PC Key",
+      "genre": "Roguelike Action",
+      "tier": 1,
+      "regularPrice": 599,
+      "coverImage": "/images/games/hades.svg",
+      "accentColor": "#FF7A45",
+      "description": "Defy the god of the dead as you hack and slash out of the Underworld."
+    },
+    {
+      "id": "game-stardew-valley",
+      "title": "Stardew Valley",
+      "platform": "Steam PC Key",
+      "genre": "Cozy Farming RPG",
+      "tier": 1,
+      "regularPrice": 499,
+      "coverImage": "/images/games/stardew-valley.svg",
+      "accentColor": "#22C55E",
+      "description": "Build a thriving valley homestead, explore caves, and craft with friends."
+    },
+    {
+      "id": "game-terraria",
+      "title": "Terraria",
+      "platform": "Steam PC Key",
+      "genre": "Sandbox Survival",
+      "tier": 1,
+      "regularPrice": 450,
+      "coverImage": "/images/games/terraria.svg",
+      "accentColor": "#10B981",
+      "description": "Dig, fight, explore, and build across endless procedural pixel worlds."
+    },
+    {
+      "id": "game-celeste",
+      "title": "Celeste",
+      "platform": "Epic Games",
+      "genre": "Precision Platformer",
+      "tier": 1,
+      "regularPrice": 520,
+      "coverImage": "/images/games/celeste.svg",
+      "accentColor": "#EC4899",
+      "description": "Scale Celeste Mountain across hundreds of razor-sharp platforming challenges."
+    },
+    {
+      "id": "game-among-us",
+      "title": "Among Us",
+      "platform": "Epic Games",
+      "genre": "Social Deduction",
+      "tier": 1,
+      "regularPrice": 350,
+      "coverImage": "/images/games/among-us.svg",
+      "accentColor": "#EF4444",
+      "description": "Prep your spaceship with 4–15 players while uncovering hidden impostors."
+    },
+    {
+      "id": "game-dead-cells",
+      "title": "Dead Cells",
+      "platform": "Steam PC Key",
+      "genre": "Action Roguelike",
+      "tier": 1,
+      "regularPrice": 540,
+      "coverImage": "/images/games/dead-cells.svg",
+      "accentColor": "#F43F5E",
+      "description": "Master frantic rogue-lite combat across an ever-changing haunted castle."
+    },
+    {
+      "id": "game-portal-2",
+      "title": "Portal 2",
+      "platform": "Steam PC Key",
+      "genre": "Puzzle Co-op",
+      "tier": 1,
+      "regularPrice": 399,
+      "coverImage": "/images/games/portal-2.svg",
+      "accentColor": "#38BDF8",
+      "description": "Solve mind-bending portal physics chambers solo or with a co-op partner."
+    },
+    {
+      "id": "game-red-dead-redemption-2",
+      "title": "Red Dead Redemption 2",
+      "platform": "Steam PC Key",
+      "genre": "Open-World Western",
+      "tier": 2,
+      "regularPrice": 1850,
+      "coverImage": "/images/games/red-dead-redemption-2.svg",
+      "accentColor": "#EF4444",
+      "description": "Ride across America's unforgiving heartland in Rockstar's epic outlaw tale."
+    },
+    {
+      "id": "game-forza-horizon-5",
+      "title": "Forza Horizon 5",
+      "platform": "PS5 / Xbox Digital",
+      "genre": "Open-World Racing",
+      "tier": 2,
+      "regularPrice": 1999,
+      "coverImage": "/images/games/forza-horizon-5.svg",
+      "accentColor": "#F59E0B",
+      "description": "Tear across vibrant Mexican deserts, jungles, and volcanoes in 500+ cars."
+    },
+    {
+      "id": "game-gta-v-premium",
+      "title": "GTA V: Premium Edition",
+      "platform": "Epic Games",
+      "genre": "Open-World Action",
+      "tier": 2,
+      "regularPrice": 1499,
+      "coverImage": "/images/games/gta-v-premium.svg",
+      "accentColor": "#22C55E",
+      "description": "Full Los Santos story mode plus Criminal Enterprise Starter Pack for GTA Online."
+    },
+    {
+      "id": "game-witcher-3",
+      "title": "The Witcher 3: Wild Hunt",
+      "platform": "Steam PC Key",
+      "genre": "Action RPG",
+      "tier": 2,
+      "regularPrice": 1399,
+      "coverImage": "/images/games/witcher-3.svg",
+      "accentColor": "#38BDF8",
+      "description": "Hunt monsters across war-torn realms as Geralt of Rivia in next-gen fidelity."
+    },
+    {
+      "id": "game-it-takes-two",
+      "title": "It Takes Two",
+      "platform": "Steam PC Key",
+      "genre": "Co-op Adventure",
+      "tier": 2,
+      "regularPrice": 1299,
+      "coverImage": "/images/games/it-takes-two.svg",
+      "accentColor": "#7C5CFF",
+      "description": "Embark on a wildly inventive co-op adventure built purely for two players."
+    },
+    {
+      "id": "game-sekiro",
+      "title": "Sekiro: Shadows Die Twice",
+      "platform": "Steam PC Key",
+      "genre": "Action Adventure",
+      "tier": 2,
+      "regularPrice": 1799,
+      "coverImage": "/images/games/sekiro.svg",
+      "accentColor": "#EF4444",
+      "description": "Carve your path to vengeance with precision katana deflects in Sengoku Japan."
+    },
+    {
+      "id": "game-hogwarts-legacy",
+      "title": "Hogwarts Legacy",
+      "platform": "Steam PC Key",
+      "genre": "Open-World Fantasy",
+      "tier": 2,
+      "regularPrice": 1699,
+      "coverImage": "/images/games/hogwarts-legacy.svg",
+      "accentColor": "#A855F7",
+      "description": "Explore 1800s Hogwarts, master ancient spells, and tame magical beasts."
+    },
+    {
+      "id": "game-elden-ring",
+      "title": "Elden Ring",
+      "platform": "Steam PC Key",
+      "genre": "Dark Fantasy RPG",
+      "tier": 3,
+      "regularPrice": 3199,
+      "coverImage": "/images/games/elden-ring.svg",
+      "accentColor": "#F59E0B",
+      "description": "Rise, Tarnished, and claim the Elden Ring across the sprawling Lands Between."
+    },
+    {
+      "id": "game-cyberpunk-2077",
+      "title": "Cyberpunk 2077",
+      "platform": "Steam PC Key",
+      "genre": "Sci-Fi Open-World RPG",
+      "tier": 3,
+      "regularPrice": 2999,
+      "coverImage": "/images/games/cyberpunk-2077.svg",
+      "accentColor": "#FACC15",
+      "description": "Become a cyber-enhanced mercenary legend in the neon megalopolis of Night City."
+    },
+    {
+      "id": "game-black-myth-wukong",
+      "title": "Black Myth: Wukong",
+      "platform": "Steam PC Key",
+      "genre": "Mythology Action RPG",
+      "tier": 3,
+      "regularPrice": 3399,
+      "coverImage": "/images/games/black-myth-wukong.svg",
+      "accentColor": "#FF7A45",
+      "description": "Wield the Destined One's enchanted staff against legends of Chinese mythology."
+    },
+    {
+      "id": "game-ea-sports-fc-26",
+      "title": "EA Sports FC 26",
+      "platform": "PS5 / Xbox Digital",
+      "genre": "Sports Simulation",
+      "tier": 3,
+      "regularPrice": 3499,
+      "coverImage": "/images/games/ea-sports-fc-26.svg",
+      "accentColor": "#22D3EE",
+      "description": "Command the pitch with HyperMotion realism, Ultimate Team, and Career Mode."
+    },
+    {
+      "id": "game-god-of-war-ragnarok",
+      "title": "God of War Ragnarök",
+      "platform": "PS5 / Xbox Digital",
+      "genre": "Norse Action-Adventure",
+      "tier": 3,
+      "regularPrice": 3499,
+      "coverImage": "/images/games/god-of-war-ragnarok.svg",
+      "accentColor": "#38BDF8",
+      "description": "Join Kratos and Atreus across all Nine Realms before the prophesied Ragnarök."
+    },
+    {
+      "id": "game-spider-man-2",
+      "title": "Marvel's Spider-Man 2",
+      "platform": "PS5 / Steam PC",
+      "genre": "Superhero Action",
+      "tier": 3,
+      "regularPrice": 3299,
+      "coverImage": "/images/games/spider-man-2.svg",
+      "accentColor": "#EF4444",
+      "description": "Swing through New York as Peter Parker and Miles Morales against Venom."
+    },
+    {
+      "id": "game-ghost-of-tsushima",
+      "title": "Ghost of Tsushima",
+      "platform": "Steam PC Key",
+      "genre": "Samurai Open-World",
+      "tier": 3,
+      "regularPrice": 2899,
+      "coverImage": "/images/games/ghost-of-tsushima.svg",
+      "accentColor": "#22D3EE",
+      "description": "Forge a new way of the Ghost to liberate Tsushima Island in Director's Cut."
+    }
+  ]
+}

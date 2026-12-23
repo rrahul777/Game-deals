@@ -1,0 +1,130 @@
+[
+  {
+    "id": "brand-ajazz",
+    "slug": "ajazz",
+    "name": "Ajazz",
+    "origin": "Esports Peripherals",
+    "tagline": "Magnetic Hall Effect boards & tri-mode mechanical precision.",
+    "featured": true
+  },
+  {
+    "id": "brand-logitech",
+    "slug": "logitech",
+    "name": "Logitech",
+    "origin": "Swiss Engineering",
+    "tagline": "Tournament-grade wireless mice and productivity flagships.",
+    "featured": true
+  },
+  {
+    "id": "brand-razer",
+    "slug": "razer",
+    "name": "Razer",
+    "origin": "Pro Gaming",
+    "tagline": "Ultra-lightweight mice, optical switches, and spatial headsets.",
+    "featured": true
+  },
+  {
+    "id": "brand-aula",
+    "slug": "aula",
+    "name": "Aula",
+    "origin": "Custom Acoustics",
+    "tagline": "Gasket-mounted mechanical keyboards tuned out of the box.",
+    "featured": true
+  },
+  {
+    "id": "brand-keychron",
+    "slug": "keychron",
+    "name": "Keychron",
+    "origin": "Creator Keyboards",
+    "tagline": "QMK/VIA wireless mechanical boards for macOS and Windows.",
+    "featured": true
+  },
+  {
+    "id": "brand-hyperx",
+    "slug": "hyperx",
+    "name": "HyperX",
+    "origin": "Esports Audio & Gear",
+    "tagline": "All-day comfort headsets and pro streaming microphones.",
+    "featured": true
+  },
+  {
+    "id": "brand-gulikit",
+    "slug": "gulikit",
+    "name": "GuliKit",
+    "origin": "Zero-Drift Controls",
+    "tagline": "Electromagnetic Hall Effect controllers built for longevity.",
+    "featured": true
+  },
+  {
+    "id": "brand-anker",
+    "slug": "anker",
+    "name": "Anker",
+    "origin": "Power & Audio",
+    "tagline": "GaN fast charging, PD power banks, and Soundcore audio.",
+    "featured": true
+  },
+  {
+    "id": "brand-benq",
+    "slug": "benq",
+    "name": "BenQ",
+    "origin": "Visual Precision",
+    "tagline": "High-refresh ZOWIE esports & eye-care creator monitors.",
+    "featured": true
+  },
+  {
+    "id": "brand-ugreen",
+    "slug": "ugreen",
+    "name": "UGREEN",
+    "origin": "Connectivity",
+    "tagline": "Braided cables, GaN chargers, and Thunderbolt/USB-C hubs.",
+    "featured": true
+  },
+  {
+    "id": "brand-edifier",
+    "slug": "edifier",
+    "name": "Edifier",
+    "origin": "Desktop Acoustics",
+    "tagline": "Reference studio speakers and ANC wireless headphones.",
+    "featured": true
+  },
+  {
+    "id": "brand-fifine",
+    "slug": "fifine",
+    "name": "Fifine",
+    "origin": "Creator Audio",
+    "tagline": "Crisp dynamic & condenser microphones for Nepali streamers.",
+    "featured": false
+  },
+  {
+    "id": "brand-jbl",
+    "slug": "jbl",
+    "name": "JBL",
+    "origin": "Signature Sound",
+    "tagline": "Punchy desktop speakers, earphones, and Quantum headsets.",
+    "featured": false
+  },
+  {
+    "id": "brand-steelseries",
+    "slug": "steelseries",
+    "name": "SteelSeries",
+    "origin": "Nordic Esports",
+    "tagline": "QcK performance mousepads and Nova wireless audio.",
+    "featured": false
+  },
+  {
+    "id": "brand-pxn",
+    "slug": "pxn",
+    "name": "PXN",
+    "origin": "Sim Hardware",
+    "tagline": "Force-feedback racing wheels and arcade fight sticks.",
+    "featured": false
+  },
+  {
+    "id": "brand-redragon",
+    "slug": "redragon",
+    "name": "Redragon",
+    "origin": "Value Gaming",
+    "tagline": "Accessible mechanical keyboards, mice, and desk accessories.",
+    "featured": false
+  }
+]

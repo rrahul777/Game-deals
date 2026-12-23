@@ -216,9 +216,9 @@ This repository includes a root [`vercel.json`](vercel.json) and serverless adap
 5. **Note About Product Images on Vercel Serverless:**
    - Vercel Serverless Functions run on an ephemeral, read-only repo filesystem (`/tmp` is temporary per instance). In production on Vercel, paste permanent `https://` image URLs in **`/admin`** (stored cleanly in MongoDB and validated via SSRF checks) or commit static assets inside `frontend/public/images/`.
 
-### Option B: Split Deployment (Frontend on Vercel + Backend on Render / Railway)
+### Option B: Split Deployment (Backend on Vercel / Render / Railway + Frontend on Vercel)
 
-If you prefer persistent disk storage for Admin image uploads (`/uploads` & `/images/products/`) via a long-running Node process:
+If you prefer deploying `backend/` and `frontend/` as separate projects:
 
-1. Deploy `backend/` on Render/Railway (`Root Directory: backend`, `Start Command: npm start`) with the environment variables from `backend/.env.example` and `CLIENT_ORIGIN=https://<your-vercel-domain>`.
-2. Deploy `frontend/` on Vercel (`Root Directory: frontend`, using [`frontend/vercel.json`](frontend/vercel.json)) with `VITE_API_URL=https://<your-backend-host>`.
+1. **Backend (`backend/` on Vercel with `Root Directory: backend`):** Uses [`backend/vercel.json`](backend/vercel.json) and [`backend/api/index.js`](backend/api/index.js) with bundled seed/email fallback assets (`npm install`, serverless Express router). Or deploy on Render/Railway (`Root Directory: backend`, `Start Command: npm start`) for persistent `/uploads` disk storage. Set the environment variables from `backend/.env.example` and `CLIENT_ORIGIN=https://<your-frontend-vercel-domain>`.
+2. **Frontend (`frontend/` on Vercel with `Root Directory: frontend`):** Uses [`frontend/vercel.json`](frontend/vercel.json) with `VITE_API_URL=https://<your-backend-host>`.

@@ -11,28 +11,23 @@ import { env, getLiveSmtpConfig } from '../config/env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const BRAND_LOGO_CID = 'gamedeals-logo@gamedeals.com.np';
-export const BRAND_EMAIL_LOGO_PATH = path.resolve(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  'frontend',
-  'public',
-  'brand',
-  'gamedeals-email-logo.png'
-);
-export const BRAND_LOGO_PATH = fs.existsSync(BRAND_EMAIL_LOGO_PATH)
-  ? BRAND_EMAIL_LOGO_PATH
-  : path.resolve(
-      __dirname,
-      '..',
-      '..',
-      '..',
-      'frontend',
-      'public',
-      'brand',
-      'gamedeals-logo.png'
-    );
+const brandLogoCandidates = [
+  path.resolve(
+    __dirname,
+    '..',
+    '..',
+    '..',
+    'frontend',
+    'public',
+    'brand',
+    'gamedeals-email-logo.png'
+  ),
+  path.resolve(__dirname, '..', '..', '..', 'frontend', 'public', 'brand', 'gamedeals-logo.png'),
+  path.resolve(__dirname, '..', 'assets', 'gamedeals-email-logo.png'),
+];
+export const BRAND_EMAIL_LOGO_PATH = brandLogoCandidates[0];
+export const BRAND_LOGO_PATH =
+  brandLogoCandidates.find((candidate) => fs.existsSync(candidate)) || brandLogoCandidates[2];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let mailerTestOverride = null;

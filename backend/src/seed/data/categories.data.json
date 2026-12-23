@@ -1,0 +1,162 @@
+[
+  {
+    "id": "cat-keyboard",
+    "slug": "keyboard",
+    "name": "Keyboard",
+    "iconName": "Keyboard",
+    "description": "Mechanical, Hall Effect & custom 65%–TKL boards.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-mouse",
+    "slug": "mouse",
+    "name": "Mouse",
+    "iconName": "Mouse",
+    "description": "Lightweight esports & ergonomic wireless mice.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-monitor",
+    "slug": "monitor",
+    "name": "Monitor",
+    "iconName": "Monitor",
+    "description": "High-refresh QHD & IPS gaming displays.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-monitor-mount",
+    "slug": "monitor-mount",
+    "name": "Monitor Mount",
+    "iconName": "Layers",
+    "description": "Gas-spring single & dual desk arms.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-headphones",
+    "slug": "headphones",
+    "name": "Headphones",
+    "iconName": "Headphones",
+    "description": "Low-latency wireless headsets & studio cans.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-mousepads",
+    "slug": "mousepads",
+    "name": "Mousepads",
+    "iconName": "Square",
+    "description": "Control, speed & stitched XL desk mats.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-cable",
+    "slug": "cable",
+    "name": "Cable",
+    "iconName": "Cable",
+    "description": "Coiled aviator & high-wattage USB-C cables.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-camera",
+    "slug": "camera",
+    "name": "Camera",
+    "iconName": "Camera",
+    "description": "Streaming webcams & creator action cams.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-chargers",
+    "slug": "chargers",
+    "name": "Chargers",
+    "iconName": "Zap",
+    "description": "GaN fast wall adapters & multi-port hubs.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-controller",
+    "slug": "controller",
+    "name": "Controller",
+    "iconName": "Gamepad2",
+    "description": "Hall-effect tri-mode gamepads for PC & console.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-earbuds",
+    "slug": "earbuds",
+    "name": "Earbuds",
+    "iconName": "Disc",
+    "description": "ANC & low-latency gaming TWS earbuds.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-power-bank",
+    "slug": "power-bank",
+    "name": "Power Bank",
+    "iconName": "BatteryCharging",
+    "description": "High-capacity PD portable power banks.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-speaker",
+    "slug": "speaker",
+    "name": "Speaker",
+    "iconName": "Speaker",
+    "description": "Compact studio monitors & desktop soundbars.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-switches",
+    "slug": "switches",
+    "name": "Switches",
+    "iconName": "Cpu",
+    "description": "Factory-lubed linear, tactile & magnetic switches.",
+    "isPrimary": true
+  },
+  {
+    "id": "cat-accessories",
+    "slug": "accessories",
+    "name": "Accessories",
+    "iconName": "Wrench",
+    "description": "Wrist rests, keycap pullers & USB hubs.",
+    "isPrimary": false
+  },
+  {
+    "id": "cat-earphones",
+    "slug": "earphones",
+    "name": "Earphones",
+    "iconName": "AudioLines",
+    "description": "In-ear monitors (IEMs) & Type-C earphones.",
+    "isPrimary": false
+  },
+  {
+    "id": "cat-microphone",
+    "slug": "microphone",
+    "name": "Microphone",
+    "iconName": "Mic",
+    "description": "USB condenser & dynamic broadcast mics.",
+    "isPrimary": false
+  },
+  {
+    "id": "cat-projector",
+    "slug": "projector",
+    "name": "Projector",
+    "iconName": "Projector",
+    "description": "Portable FHD & smart cinema projectors.",
+    "isPrimary": false
+  },
+  {
+    "id": "cat-racing-wheel",
+    "slug": "racing-wheel",
+    "name": "Racing Wheel",
+    "iconName": "CircleDot",
+    "description": "Force-feedback sim racing wheels & pedals.",
+    "isPrimary": false
+  },
+  {
+    "id": "cat-studio-controller",
+    "slug": "studio-controller",
+    "name": "Studio Controller",
+    "iconName": "Sliders",
+    "description": "Programmable macro decks & audio mixers.",
+    "isPrimary": false
+  }
+]

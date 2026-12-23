@@ -19,10 +19,19 @@ import { UserModel } from '../models/user.model.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const frontendDataDir = path.resolve(__dirname, '..', '..', '..', 'frontend', 'src', 'data');
+const localSeedDataDir = path.resolve(__dirname, 'data');
 
 async function readJsonFile(filename) {
-  const raw = await fs.readFile(path.join(frontendDataDir, filename), 'utf8');
-  return JSON.parse(raw);
+  for (const dir of [frontendDataDir, localSeedDataDir]) {
+    const candidate = path.join(dir, filename);
+    try {
+      const raw = await fs.readFile(candidate, 'utf8');
+      return JSON.parse(raw);
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
+  }
+  throw new Error(`Seed data file not found: ${filename}`);
 }
 
 /**

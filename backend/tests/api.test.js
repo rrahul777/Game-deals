@@ -1912,42 +1912,74 @@ test('stateless CAPTCHA fallback verifies across serverless instances while bloc
   assert.equal(verifyCaptchaChallenge(challenge2.captchaId, code2).ok, true);
   assert.equal(verifyCaptchaChallenge(challenge2.captchaId, code2).ok, false);
 
-  // Root Vercel serverless entrypoint responds cleanly on /api/health without leaking sockets
+  // Root and standalone backend Vercel serverless entrypoints respond cleanly without leaking sockets
   const { createServerlessHandler } = await import('../../api/index.js');
-  const vercelHandler = createServerlessHandler({
-    connectFn: async () => false,
-    seedFn: async () => ({ seeded: false }),
-  });
-  await new Promise((resolve, reject) => {
-    const headers = {};
-    const req = {
-      method: 'GET',
-      url: '/api/health',
-      headers: { host: 'example.vercel.app' },
-      socket: { remoteAddress: '127.0.0.1' },
-    };
-    const res = {
-      statusCode: 200,
-      setHeader(name, value) {
-        headers[String(name).toLowerCase()] = value;
-      },
-      getHeader(name) {
-        return headers[String(name).toLowerCase()];
-      },
-      removeHeader(name) {
-        delete headers[String(name).toLowerCase()];
-      },
-      end(payload) {
-        try {
-          const parsed = JSON.parse(String(payload || '{}'));
-          assert.equal(parsed.ok, true);
-          assert.equal(parsed.service, 'gamedeals-backend');
-          resolve();
-        } catch (err) {
-          reject(err);
-        }
-      },
-    };
-    vercelHandler(req, res).catch(reject);
-  });
+  const { createServerlessHandler: createBackendServerlessHandler } = await import(
+    '../api/index.js'
+  );
+  for (const [handler, url] of [
+    [
+      createServerlessHandler({
+        connectFn: async () => false,
+        seedFn: async () => ({ seeded: false }),
+      }),
+      '/api/health',
+    ],
+    [
+      createBackendServerlessHandler({
+        connectFn: async () => false,
+        seedFn: async () => ({ seeded: false }),
+      }),
+      '/',
+    ],
+  ]) {
+    await new Promise((resolve, reject) => {
+      const headers = {};
+      const req = {
+        method: 'GET',
+        url,
+        headers: { host: 'example.vercel.app' },
+        socket: { remoteAddress: '127.0.0.1' },
+      };
+      const res = {
+        statusCode: 200,
+        setHeader(name, value) {
+          headers[String(name).toLowerCase()] = value;
+        },
+        getHeader(name) {
+          return headers[String(name).toLowerCase()];
+        },
+        removeHeader(name) {
+          delete headers[String(name).toLowerCase()];
+        },
+        end(payload) {
+          try {
+            const parsed = JSON.parse(String(payload || '{}'));
+            assert.equal(parsed.ok, true);
+            assert.equal(parsed.service, 'gamedeals-backend');
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        },
+      };
+      handler(req, res).catch(reject);
+    });
+  }
+
+  assert.deepEqual(
+    parseClientOrigins('https://gamedeals.vercel.app/, https://admin.gamedeals.com///'),
+    ['https://gamedeals.vercel.app', 'https://admin.gamedeals.com']
+  );
+
+  for (const requiredAsset of [
+    '../src/seed/data/brands.data.json',
+    '../src/seed/data/categories.data.json',
+    '../src/seed/data/freeGames.data.json',
+    '../src/seed/data/products.data.json',
+    '../src/assets/gamedeals-email-logo.png',
+  ]) {
+    const stat = await fs.stat(new URL(requiredAsset, import.meta.url));
+    assert.ok(stat.size > 0);
+  }
 });
